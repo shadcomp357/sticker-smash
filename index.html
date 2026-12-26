@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sticker smash</title>
+<meta name="claude:search" content="A sticker maker that cuts a person out of a photo in the browser, lets you paint back missed fingers or erase leftovers with a zoomable brush, then adds a white outline and bold text. It exports a 512 by 512 transparent WebP sized for WhatsApp stickers, plus a PNG. Works like a background remover and meme sticker editor in one bright yellow page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Baloo+2:wght@800&family=Baloo+Tamma+2:wght@800&family=Bangers&family=Inter:wght@400;600;800&family=Luckiest+Guy&family=Poppins:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#16121f);--ink:light-dark(#1b1724,#f6f1ff);--soft:light-dark(#6a6275,#b3a9c4);--card:light-dark(#ffffff,#221c2e);--line:light-dark(#e8e0cf,#3a3148);--sun:#ffd23f;--hot:#ff3d7f;--deep:#1b1724}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sun);color:var(--deep);padding:18px 16px 14px}
+header .in,main{max-width:760px;margin:0 auto}
+h1{font:400 clamp(34px,8vw,48px)/1.05 "Luckiest Guy",Impact,sans-serif;margin:0;letter-spacing:.5px}
+header p{margin:6px 0 0;font-size:15px}
+nav{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+nav button{flex:1 1 0;min-height:44px;border:2px solid var(--deep);background:transparent;color:var(--deep);border-radius:999px;font:600 14px Inter,sans-serif;padding:0 8px;cursor:pointer;white-space:nowrap}
+nav button[aria-current=true]{background:var(--deep);color:var(--sun)}
+nav button:disabled{opacity:.4;cursor:default}
+main{padding:16px}
+section[hidden]{display:none}
+h2{font:800 22px/1.2 Inter,sans-serif;margin:4px 0 10px}
+.muted{color:var(--soft);font-size:14px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:46vh;border:3px dashed var(--line);border-radius:22px;background:var(--card);text-align:center;padding:24px;cursor:pointer}
+.drop.over{border-color:var(--hot)}
+.drop svg{width:96px;height:96px}
+.drop b{font:400 28px/1.1 "Luckiest Guy",sans-serif}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 15px Inter,sans-serif;cursor:pointer}
+.btn.main{background:var(--hot);border-color:var(--hot);color:#fff}
+.btn.on{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row>.btn{flex:1 1 auto}
+.seg{display:flex;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--card);color:var(--ink);font:700 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.ctl output{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--hot)}
+.checker{background-color:#fff;background-image:linear-gradient(45deg,#d9d9d9 25%,transparent 25%),linear-gradient(-45deg,#d9d9d9 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d9d9d9 75%),linear-gradient(-45deg,transparent 75%,#d9d9d9 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+#editView{width:100%;height:min(62vh,560px);display:block;border-radius:18px;touch-action:none;border:2px solid var(--line)}
+#prev{width:100%;max-width:440px;aspect-ratio:1;display:block;margin:0 auto;border-radius:18px;touch-action:none;border:2px solid var(--line)}
+.bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .2s}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;margin:14px 0}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:var(--hot)}
+input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:12px;padding:2px;background:var(--card)}
+textarea,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.texts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.texts button{min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font:600 14px Inter,sans-serif;cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.texts button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
+#final{width:min(100%,320px);aspect-ratio:1;display:block;margin:0 auto;border-radius:18px;border:2px solid var(--line)}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.tray figure{margin:0;position:relative}
+.tray img{width:100%;aspect-ratio:1;border-radius:12px;border:2px solid var(--line);display:block}
+.tray .x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:var(--deep);color:#fff;font:700 14px Inter;cursor:pointer}
+.tray .s{width:100%;margin-top:4px;min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 13px Inter;cursor:pointer}
+.note{border-left:5px solid var(--sun);padding:8px 12px;margin:12px 0;background:var(--card);border-radius:0 12px 12px 0;font-size:15px}
+.note ol{margin:6px 0 0;padding-left:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;max-width:min(92vw,520px);box-shadow:0 6px 24px #0006;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}
+.err{color:var(--hot);font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Sticker smash</h1>
+  <p>Cut yourself out of a photo, fix the edges, add an outline and text, save a WhatsApp-ready sticker.</p>
+  <nav id="steps">
+    <button data-step="photo" aria-current="true">1 Photo</button>
+    <button data-step="edit" disabled>2 Edges</button>
+    <button data-step="style" disabled>3 Style</button>
+    <button data-step="save" disabled>4 Save</button>
+  </nav>
+</div></header>
+
+<main>
+<section id="s-photo">
+  <label class="drop" id="drop" for="file">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="20" width="80" height="62" rx="14" fill="#ffd23f" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="51" r="17" fill="#fff" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="51" r="8" fill="#ff3d7f"/><rect x="30" y="11" width="22" height="12" rx="4" fill="currentColor"/></svg>
+    <b>Pick a photo</b>
+    <span class="muted">Take a new one or choose from your gallery. Faces and hand gestures work best when the whole hand is in the frame.</span>
+    <input id="file" type="file" accept="image/*" hidden>
+  </label>
+  <div class="card">
+    <div class="row" style="margin-top:0"><strong>Cut-out quality</strong></div>
+    <div class="seg" id="quality">
+      <button data-q="best" aria-pressed="true">Best · 88 MB</button>
+      <button data-q="fast" aria-pressed="false">Fast · 44 MB</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">The cut-out runs on your phone, so your photo never leaves it. The model downloads once, then the page remembers it. Best gives much cleaner edges. Fast is a smaller download for older phones, but leaves more leftovers, like bits of a chair.</p>
+    <div id="work" hidden>
+      <div class="bar"><i id="barFill"></i></div>
+      <div id="status" class="muted">Getting ready…</div>
+    </div>
+  </div>
+</section>
+
+<section id="s-edit" hidden>
+  <h2>Fix the edges</h2>
+  <p class="muted" style="margin-top:-4px">Paint with one finger. Pinch with two fingers to zoom in on fingers and hair.</p>
+  <canvas id="editView" class="checker"></canvas>
+  <div class="row">
+    <div class="seg" style="flex:1 1 100%" id="brushMode">
+      <button data-m="restore" aria-pressed="true">Restore</button>
+      <button data-m="erase" aria-pressed="false">Erase</button>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn" id="undo" disabled style="flex:1 1 0">Undo</button>
+    <button class="btn" id="redo" disabled style="flex:1 1 0">Redo</button>
+  </div>
+  <div class="ctl"><label for="brush">Brush size</label><input id="brush" type="range" min="6" max="90" value="28"><output id="brushO">28</output></div>
+  <div class="ctl"><label for="clean">Clean edges</label><input id="clean" type="range" min="0" max="100" value="70"><output id="cleanO">70</output></div>
+  <div class="ctl"><label for="smooth">Smooth edges</label><input id="smooth" type="range" min="0" max="8" step="0.5" value="1"><output id="smoothO">1</output></div>
+  <div class="row"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="specks" checked style="width:22px;height:22px;accent-color:var(--hot)"> Remove loose specks</label></div>
+  <div class="row">
+    <button class="btn" id="ghost" aria-pressed="true">Hide photo behind</button>
+    <button class="btn" id="fitView">Fit to screen</button>
+    <button class="btn" id="resetMask">Start over from auto cut</button>
+  </div>
+  <div class="row"><button class="btn" id="redoBest" hidden>Redo cut with Best quality</button></div>
+  <div class="row"><button class="btn main" data-go="style">Next: outline and text</button></div>
+</section>
+
+<section id="s-style" hidden>
+  <h2>Outline and text</h2>
+  <p class="muted" style="margin-top:-4px">Drag yourself or any text to move it. Pinch to resize.</p>
+  <canvas id="prev" class="checker" width="512" height="512"></canvas>
+  <div class="card">
+    <div class="ctl"><label for="size">Your size</label><input id="size" type="range" min="40" max="170" value="100"><output id="sizeO">100%</output></div>
+    <div class="ctl"><label for="outline">Outline</label><input id="outline" type="range" min="0" max="22" value="9"><output id="outlineO">9</output></div>
+    <div class="row" style="justify-content:space-between">
+      <span>Outline colour</span>
+      <div class="swatches" id="olColors">
+        <button class="sw" data-c="#ffffff" style="background:#fff" aria-label="White" aria-pressed="true"></button>
+        <button class="sw" data-c="#111111" style="background:#111" aria-label="Black" aria-pressed="false"></button>
+        <button class="sw" data-c="#ffd23f" style="background:#ffd23f" aria-label="Yellow" aria-pressed="false"></button>
+        <input type="color" id="olCustom" value="#ff3d7f" aria-label="Custom outline colour">
+      </div>
+    </div>
+    <div class="row"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="shadow" checked style="width:22px;height:22px;accent-color:var(--hot)"> Soft shadow under the outline</label></div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-top:0;justify-content:space-between"><strong>Text</strong><button class="btn" id="addText">Add text</button></div>
+    <div class="texts" id="textList"></div>
+    <div id="textEd" hidden>
+      <textarea id="tText" aria-label="Text"></textarea>
+      <div class="row"><select id="tFont" aria-label="Font">
+        <option value="Luckiest Guy">Luckiest Guy (bold cartoon)</option>
+        <option value="Bangers">Bangers (comic)</option>
+        <option value="Anton">Anton (tall, meme style)</option>
+        <option value="Poppins">Poppins (clean bold)</option>
+        <option value="Baloo 2">Baloo 2 (Hindi and English)</option>
+        <option value="Baloo Tamma 2">Baloo Tamma 2 (Kannada and English)</option>
+      </select></div>
+      <div class="ctl"><label for="tSize">Size</label><input id="tSize" type="range" min="16" max="140" value="56"><output id="tSizeO">56</output></div>
+      <div class="ctl"><label for="tStroke">Edge</label><input id="tStroke" type="range" min="0" max="16" value="7"><output id="tStrokeO">7</output></div>
+      <div class="ctl"><label for="tRot">Tilt</label><input id="tRot" type="range" min="-45" max="45" value="-4"><output id="tRotO">-4°</output></div>
+      <div class="row" style="justify-content:space-between">
+        <label style="display:flex;gap:8px;align-items:center">Fill <input type="color" id="tFill" value="#ffffff"></label>
+        <label style="display:flex;gap:8px;align-items:center">Edge <input type="color" id="tEdge" value="#111111"></label>
+        <button class="btn" id="tDel">Delete text</button>
+      </div>
+    </div>
+  </div>
+  <div class="row"><button class="btn main" data-go="save">Next: save sticker</button></div>
+</section>
+
+<section id="s-save" hidden>
+  <h2>Save your sticker</h2>
+  <img id="final" class="checker" alt="Your finished sticker">
+  <p class="muted" id="finalInfo" style="text-align:center"></p>
+  <div class="row">
+    <button class="btn main" id="saveWebp">Save sticker (WebP)</button>
+    <button class="btn" id="savePng">Save PNG</button>
+    <button class="btn" id="copyImg">Copy image</button>
+  </div>
+  <div class="row"><button class="btn" id="keep">Keep in my stickers</button><button class="btn" id="another">Make another</button></div>
+  <div class="note">
+    <strong>Getting it into WhatsApp</strong>
+    <ol>
+      <li>To send it as a picture, save it and share it from your gallery or files to any chat.</li>
+      <li>To use it as a real sticker, WhatsApp needs a pack of at least 3 stickers from a sticker app. Make 3 or more here, save them, then import them in a free sticker pack app from the Play Store and tap Add to WhatsApp.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-top:0;justify-content:space-between"><strong>My stickers</strong><span class="muted" id="trayCount"></span></div>
+    <div class="tray" id="tray"></div>
+    <p class="muted" id="trayEmpty">Stickers you keep stay in this browser on this phone.</p>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const toast = (msg, ms = 3200) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// ---------- state ----------
+const S = {
+  quality: 'best', src: null, W: 0, H: 0, aiMask: null, mask: null, cut: null, bbox: null,
+  mode: 'restore', brush: 28, clean: 70, specks: true, smooth: 1, ghost: true,
+  undo: [], redo: [],
+  view: { s: 1, x: 0, y: 0 },
+  person: { scale: 1, dx: 0, dy: 0 },
+  outline: 9, olColor: '#ffffff', shadow: true,
+  texts: [], sel: null, nextId: 1,
+  lastBlob: null, lastPng: null, ranModel: null
+};
+
+// ---------- steps ----------
+const steps = ['photo', 'edit', 'style', 'save'];
+function go(step) {
+  steps.forEach(s => { $('s-' + s).hidden = s !== step; });
+  document.querySelectorAll('#steps button').forEach(b => b.setAttribute('aria-current', b.dataset.step === step));
+  if (step === 'edit') { sizeEdit(); fitView(); drawEdit(); }
+  if (step === 'style') { ensureFonts().then(renderSticker); }
+  if (step === 'save') { exportSticker(); }
+  window.scrollTo({ top: 0 });
+}
+function enableSteps() { document.querySelectorAll('#steps button').forEach(b => b.disabled = false); }
+document.querySelectorAll('#steps button').forEach(b => b.addEventListener('click', () => !b.disabled && go(b.dataset.step)));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+// ---------- quality ----------
+document.querySelectorAll('#quality button').forEach(b => b.addEventListener('click', () => {
+  S.quality = b.dataset.q;
+  document.querySelectorAll('#quality button').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+
+// ---------- photo in ----------
+const drop = $('drop');
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+function loadFile(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+    const c = mk(W, H); c.getContext('2d').drawImage(img, 0, 0, W, H);
+    URL.revokeObjectURL(url);
+    S.src = c; S.W = W; S.H = H;
+    S.person = { scale: 1, dx: 0, dy: 0 };
+    runModel(S.quality);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('That file could not be opened as a photo. Try a JPG or PNG.'); };
+  img.src = url;
+}
+
+// ---------- cut-out engine ----------
+// Runs in a Web Worker started from a blob URL. If the browser frame refuses
+// a worker, the same engine runs on the page itself (the page pauses while it works).
+const BASE = new URL('.', location.href).href;
+let engine = null;
+function setProgress(p, text) {
+  $('work').hidden = false;
+  $('barFill').style.width = Math.round(p * 100) + '%';
+  if (text) $('status').textContent = text;
+}
+function showErr(text) { $('status').textContent = text; $('status').classList.add('err'); }
+function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+async function workerEngine() {
+  const r = await fetch(BASE + 'worker.js');
+  if (!r.ok) throw new Error('worker file ' + r.status);
+  const url = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' }));
+  const w = new Worker(url);
+  return {
+    kind: 'worker',
+    send(msg, onMsg, transfer) {
+      w.onmessage = e => onMsg(e.data);
+      w.onerror = e => { e.preventDefault && e.preventDefault(); onMsg({ type: 'error', message: e.message || 'the worker stopped', engineReady: false }); };
+      w.postMessage(msg, transfer);
+    },
+    stop() { w.terminate(); }
+  };
+}
+async function pageEngine() {
+  if (!window.StickerEngine) await new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = BASE + 'worker.js';
+    s.onload = res; s.onerror = () => rej(new Error('could not load the cut-out engine'));
+    document.head.appendChild(s);
+  });
+  return { kind: 'page', send(msg, onMsg) { window.StickerEngine.handle(msg, m => onMsg(m)); }, stop() {} };
+}
+function makeInput() {
+  const t = mk(1024, 1024), g = t.getContext('2d');
+  g.drawImage(S.src, 0, 0, 1024, 1024);
+  const px = g.getImageData(0, 0, 1024, 1024).data, N = 1024 * 1024;
+  const input = new Float32Array(3 * N);
+  for (let i = 0; i < N; i++) {
+    input[i] = (px[i * 4] - 128) / 256;
+    input[i + N] = (px[i * 4 + 1] - 128) / 256;
+    input[i + 2 * N] = (px[i * 4 + 2] - 128) / 256;
+  }
+  return input;
+}
+async function runModel(q, fallback) {
+  setProgress(0.02, 'Getting ready…');
+  $('status').classList.remove('err');
+  if (!engine) {
+    try { engine = fallback ? await pageEngine() : await workerEngine(); }
+    catch (e) {
+      if (!fallback) return runModel(q, true);
+      return showErr('This browser frame could not start the cut-out engine (' + (e.message || e) + '). Try reloading the page.');
+    }
+  }
+  const eng = engine;
+  const input = makeInput();
+  const onMsg = m => {
+    if (m.type === 'progress') {
+      if (m.cached) setProgress(0.75, 'Model ready from last time.');
+      else setProgress(0.7 * m.loaded / m.total, 'Downloading the cut-out model (first time only): ' + mb(m.loaded) + ' of ' + mb(m.total));
+    } else if (m.type === 'status') {
+      const slow = m.text.startsWith('Cutting') ? (eng.kind === 'page' ? ' This can take 10 to 40 seconds, and the page will pause until it is done.' : ' This can take 10 to 40 seconds on a phone.') : '';
+      setProgress(0.8, m.text + slow);
+    } else if (m.type === 'mask') {
+      setProgress(1, 'Done in ' + Math.max(1, Math.round(m.ms / 1000)) + ' s.');
+      S.ranModel = q;
+      takeMask(m.mask);
+    } else if (m.type === 'error') {
+      eng.stop(); engine = null;
+      if (eng.kind === 'worker' && !m.engineReady) { runModel(q, true); return; }
+      showErr('Something went wrong: ' + m.message + '. If your phone is low on memory, try Fast quality or close other tabs.');
+    }
+  };
+  eng.send({ type: 'run', model: q, input, base: BASE }, onMsg, [input.buffer]);
+}
+
+function takeMask(arr) {
+  const N = 1024 * 1024, id = new ImageData(1024, 1024);
+  for (let i = 0; i < N; i++) { const o = i * 4; id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = Math.round(arr[i] * 255); }
+  const small = mk(1024, 1024); small.getContext('2d').putImageData(id, 0, 0);
+  const ai = mk(S.W, S.H), g = ai.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(small, 0, 0, S.W, S.H);
+  S.aiMask = ai;
+  S.mask = mk(S.W, S.H); S.mask.getContext('2d').drawImage(ai, 0, 0);
+  S.undo = []; S.redo = []; updUndo();
+  computeCut();
+  enableSteps();
+  $('redoBest').hidden = S.ranModel === 'best';
+  if (!S.texts.length) addText('Seriously?', true);
+  go('edit');
+}
+
+// ---------- mask processing ----------
+function computeCut() {
+  const { W, H } = S;
+  const t = mk(W, H), g = t.getContext('2d', { willReadFrequently: true });
+  if (S.smooth > 0) g.filter = 'blur(' + S.smooth + 'px)';
+  g.drawImage(S.mask, 0, 0);
+  g.filter = 'none';
+  const m = g.getImageData(0, 0, W, H).data;
+  const c = mk(W, H), cg = c.getContext('2d', { willReadFrequently: true });
+  cg.drawImage(S.src, 0, 0);
+  const id = cg.getImageData(0, 0, W, H), d = id.data;
+  const s = S.clean / 100, lo = 0.04 + 0.38 * s, hi = Math.min(0.98, 0.5 + 0.35 * s), k = 1 / (hi - lo);
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0, i = 3; y < H; y++) {
+    for (let x = 0; x < W; x++, i += 4) {
+      let v = (m[i] / 255 - lo) * k;
+      v = v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+      const a = Math.round(v * 255);
+      d[i] = a;
+      if (a > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+  }
+  if (S.specks) removeSpecks(d, W, H);
+  x0 = W; y0 = H; x1 = -1; y1 = -1;
+  for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (d[i] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  cg.putImageData(id, 0, 0);
+  S.cut = c;
+  S.bbox = x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+// Drop small islands that are not joined to the person (leftover bits of background).
+function removeSpecks(d, W, H) {
+  const N = W * H, lab = new Int32Array(N), stack = new Int32Array(N), sizes = [0];
+  let n = 0;
+  for (let p = 0; p < N; p++) {
+    if (lab[p] || d[p * 4 + 3] <= 64) continue;
+    n++; let sp = 0, cnt = 0; stack[sp++] = p; lab[p] = n;
+    while (sp) {
+      const q = stack[--sp]; cnt++;
+      const x = q % W;
+      if (x > 0 && !lab[q - 1] && d[(q - 1) * 4 + 3] > 64) { lab[q - 1] = n; stack[sp++] = q - 1; }
+      if (x < W - 1 && !lab[q + 1] && d[(q + 1) * 4 + 3] > 64) { lab[q + 1] = n; stack[sp++] = q + 1; }
+      if (q >= W && !lab[q - W] && d[(q - W) * 4 + 3] > 64) { lab[q - W] = n; stack[sp++] = q - W; }
+      if (q < N - W && !lab[q + W] && d[(q + W) * 4 + 3] > 64) { lab[q + W] = n; stack[sp++] = q + W; }
+    }
+    sizes.push(cnt);
+  }
+  if (n < 2) return;
+  const big = Math.max(...sizes.slice(1)), min = Math.max(200, big * 0.004);
+  for (let p = 0; p < N; p++) { const l = lab[p]; if (l && sizes[l] < min) d[p * 4 + 3] = 0; }
+}
+let cutTimer = 0;
+function computeCutSoon() { clearTimeout(cutTimer); cutTimer = setTimeout(() => { computeCut(); drawEdit(); }, 60); }
+
+// ---------- edit view ----------
+const ev = $('editView'), eg = ev.getContext('2d');
+let dpr = 1;
+function sizeEdit() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = ev.getBoundingClientRect();
+  ev.width = Math.max(1, Math.round(r.width * dpr)); ev.height = Math.max(1, Math.round(r.height * dpr));
+}
+function fitView() {
+  if (!S.src) return;
+  const s = Math.min(ev.width / S.W, ev.height / S.H) * 0.96;
+  S.view = { s, x: (ev.width - S.W * s) / 2, y: (ev.height - S.H * s) / 2 };
+}
+const liveC = { c: null };
+function drawEdit(live) {
+  if (!S.src || $('s-edit').hidden) return;
+  const v = S.view;
+  eg.setTransform(1, 0, 0, 1, 0, 0);
+  eg.clearRect(0, 0, ev.width, ev.height);
+  eg.setTransform(v.s, 0, 0, v.s, v.x, v.y);
+  eg.imageSmoothingQuality = 'high';
+  if (S.ghost) { eg.globalAlpha = 0.32; eg.drawImage(S.src, 0, 0); eg.globalAlpha = 1; }
+  if (live) {
+    if (!liveC.c || liveC.c.width !== S.W || liveC.c.height !== S.H) liveC.c = mk(S.W, S.H);
+    const g = liveC.c.getContext('2d');
+    g.globalCompositeOperation = 'copy'; g.drawImage(S.mask, 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.drawImage(S.src, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    eg.drawImage(liveC.c, 0, 0);
+  } else eg.drawImage(S.cut, 0, 0);
+  eg.setTransform(1, 0, 0, 1, 0, 0);
+  if (hover) {
+    eg.beginPath(); eg.arc(hover.x, hover.y, S.brush * dpr, 0, Math.PI * 2);
+    eg.lineWidth = 2 * dpr; eg.strokeStyle = S.mode === 'restore' ? '#00c46a' : '#ff3d7f'; eg.stroke();
+  }
+}
+let hover = null;
+window.addEventListener('resize', () => { if (!$('s-edit').hidden) { sizeEdit(); fitView(); drawEdit(); } });
+
+function snapshot() {
+  const c = mk(S.W, S.H); c.getContext('2d').drawImage(S.mask, 0, 0);
+  S.undo.push(c); if (S.undo.length > 10) S.undo.shift();
+  S.redo = []; updUndo();
+}
+function updUndo() { $('undo').disabled = !S.undo.length; $('redo').disabled = !S.redo.length; }
+function swapMask(from, to) {
+  if (!from.length) return;
+  const c = mk(S.W, S.H); c.getContext('2d').drawImage(S.mask, 0, 0); to.push(c);
+  const p = from.pop(), g = S.mask.getContext('2d');
+  g.globalCompositeOperation = 'copy'; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-over';
+  updUndo(); computeCut(); drawEdit();
+}
+$('undo').addEventListener('click', () => swapMask(S.undo, S.redo));
+$('redo').addEventListener('click', () => swapMask(S.redo, S.undo));
+$('resetMask').addEventListener('click', () => {
+  if (!S.aiMask) return; snapshot();
+  const g = S.mask.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(S.aiMask, 0, 0); g.globalCompositeOperation = 'source-over';
+  computeCut(); drawEdit(); toast('Back to the automatic cut. Undo brings your edits back.');
+});
+$('redoBest').addEventListener('click', () => {
+  S.quality = 'best';
+  document.querySelectorAll('#quality button').forEach(x => x.setAttribute('aria-pressed', x.dataset.q === 'best'));
+  go('photo'); runModel('best');
+});
+document.querySelectorAll('#brushMode button').forEach(b => b.addEventListener('click', () => {
+  S.mode = b.dataset.m;
+  document.querySelectorAll('#brushMode button').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+$('ghost').addEventListener('click', () => {
+  S.ghost = !S.ghost; $('ghost').textContent = S.ghost ? 'Hide photo behind' : 'Show photo behind';
+  $('ghost').setAttribute('aria-pressed', S.ghost); drawEdit();
+});
+$('fitView').addEventListener('click', () => { fitView(); drawEdit(); });
+function bindRange(id, fn, fmt = v => v) {
+  const el = $(id), o = $(id + 'O');
+  const f = () => { const v = +el.value; if (o) o.textContent = fmt(v); fn(v); };
+  el.addEventListener('input', f);
+  return f;
+}
+bindRange('brush', v => { S.brush = v; });
+bindRange('clean', v => { S.clean = v; computeCutSoon(); });
+bindRange('smooth', v => { S.smooth = v; computeCutSoon(); });
+$('specks').addEventListener('change', e => { S.specks = e.target.checked; computeCutSoon(); });
+
+function stamp(x, y) {
+  const g = S.mask.getContext('2d'), r = S.brush / S.view.s * dpr;
+  const grd = g.createRadialGradient(x, y, r * 0.55, x, y, r);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.globalCompositeOperation = S.mode === 'restore' ? 'source-over' : 'destination-out';
+  g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.globalCompositeOperation = 'source-over';
+}
+function toImg(cx, cy) { const v = S.view; return { x: (cx - v.x) / v.s, y: (cy - v.y) / v.s }; }
+const ptrs = new Map();
+let stroke = null, pinch = null;
+function evPos(e) { const r = ev.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; }
+ev.addEventListener('pointerdown', e => {
+  if (!S.mask) return;
+  ev.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, evPos(e));
+  if (ptrs.size === 1) {
+    snapshot();
+    const p = evPos(e), q = toImg(p.x, p.y);
+    stroke = { last: q }; stamp(q.x, q.y); hover = p; drawEdit(true);
+  } else if (ptrs.size === 2) {
+    if (stroke) { // second finger: cancel the stroke that just started
+      const p = S.undo.pop(); if (p) { const g = S.mask.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-over'; }
+      updUndo(); stroke = null;
+    }
+    const [a, b] = [...ptrs.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, v: { ...S.view } };
+    hover = null; drawEdit(true);
+  }
+});
+ev.addEventListener('pointermove', e => {
+  const p = evPos(e);
+  if (!ptrs.has(e.pointerId)) { if (e.pointerType === 'mouse' && S.mask) { hover = p; drawEdit(); } return; }
+  ptrs.set(e.pointerId, p);
+  if (pinch && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    const s = clamp(pinch.v.s * d / (pinch.d || 1), 0.1, 30);
+    const ix = (pinch.cx - pinch.v.x) / pinch.v.s, iy = (pinch.cy - pinch.v.y) / pinch.v.s;
+    S.view = { s, x: cx - ix * s, y: cy - iy * s };
+    drawEdit(true);
+  } else if (stroke) {
+    const q = toImg(p.x, p.y), l = stroke.last;
+    const step = Math.max(1, S.brush / S.view.s * dpr * 0.3), dist = Math.hypot(q.x - l.x, q.y - l.y);
+    for (let t = step; t <= dist; t += step) stamp(l.x + (q.x - l.x) * t / dist, l.y + (q.y - l.y) * t / dist);
+    if (dist >= step) stroke.last = q;
+    hover = p; drawEdit(true);
+  }
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (ptrs.size === 0) {
+    if (e.pointerType !== 'mouse') hover = null;
+    if (stroke) { stroke = null; computeCut(); }
+    drawEdit();
+  }
+}
+ev.addEventListener('pointerup', endPtr);
+ev.addEventListener('pointercancel', endPtr);
+ev.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; drawEdit(); } });
+ev.addEventListener('wheel', e => {
+  e.preventDefault(); if (!S.src) return;
+  const p = evPos(e), v = S.view, s = clamp(v.s * Math.exp(-e.deltaY * 0.0015), 0.1, 30);
+  const ix = (p.x - v.x) / v.s, iy = (p.y - v.y) / v.s;
+  S.view = { s, x: p.x - ix * s, y: p.y - iy * s }; drawEdit();
+}, { passive: false });
+
+// ---------- sticker render ----------
+const SZ = 512, pc = $('prev'), pg = pc.getContext('2d');
+let fontsReady = null;
+function ensureFonts() {
+  if (!fontsReady) {
+    const fams = ['Luckiest Guy', 'Bangers', 'Anton', 'Poppins', 'Baloo 2', 'Baloo Tamma 2'];
+    fontsReady = Promise.all(fams.map(f => document.fonts.load('800 48px "' + f + '"').catch(() => null))).catch(() => null);
+  }
+  return fontsReady;
+}
+function personRect() {
+  const b = S.bbox, pad = 10 + S.outline, avail = SZ - 2 * pad;
+  const s = Math.min(avail / b.w, avail / b.h) * S.person.scale;
+  const w = b.w * s, h = b.h * s;
+  return { x: (SZ - w) / 2 + S.person.dx, y: (SZ - h) / 2 + S.person.dy, w, h };
+}
+function fontStr(t) { return '800 ' + t.size + 'px "' + t.font + '", Impact, sans-serif'; }
+function textBox(g, t) {
+  g.font = fontStr(t);
+  const lines = t.text.split('\n'), lh = t.size * 1.05;
+  const w = Math.max(10, ...lines.map(l => g.measureText(l).width));
+  return { lines, lh, w, h: lh * lines.length };
+}
+function drawSticker(g) {
+  g.clearRect(0, 0, SZ, SZ);
+  if (!S.cut) return;
+  const r = personRect(), b = S.bbox;
+  const A = mk(SZ, SZ), ag = A.getContext('2d');
+  ag.imageSmoothingQuality = 'high';
+  ag.drawImage(S.cut, b.x, b.y, b.w, b.h, r.x, r.y, r.w, r.h);
+  if (S.outline > 0) {
+    const Sil = mk(SZ, SZ), sg = Sil.getContext('2d');
+    sg.drawImage(A, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = S.olColor; sg.fillRect(0, 0, SZ, SZ);
+    const O = mk(SZ, SZ), og = O.getContext('2d');
+    const rings = Math.max(1, Math.ceil(S.outline / 3));
+    for (let k = 1; k <= rings; k++) {
+      const rad = S.outline * k / rings, n = Math.max(12, Math.ceil(2 * Math.PI * rad / 2));
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; og.drawImage(Sil, Math.cos(a) * rad, Math.sin(a) * rad); }
+    }
+    og.drawImage(Sil, 0, 0);
+    // harden the outline's outer edge a little
+    const od = og.getImageData(0, 0, SZ, SZ), dd = od.data;
+    for (let i = 3; i < dd.length; i += 4) { const v = dd[i]; dd[i] = v < 40 ? 0 : v > 150 ? 255 : Math.round((v - 40) / 110 * 255); }
+    og.putImageData(od, 0, 0);
+    if (S.shadow) { g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.drawImage(O, 0, 0); g.restore(); }
+    else g.drawImage(O, 0, 0);
+  }
+  g.drawImage(A, 0, 0);
+  for (const t of S.texts) {
+    if (!t.text.trim()) continue;
+    const bx = textBox(g, t);
+    g.save(); g.translate(t.x, t.y); g.rotate(t.rot * Math.PI / 180);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
+    bx.lines.forEach((l, i) => {
+      const y = (i - (bx.lines.length - 1) / 2) * bx.lh;
+      if (t.stroke > 0) { g.lineWidth = t.stroke * 2; g.strokeStyle = t.edge; g.strokeText(l, 0, y); }
+      g.fillStyle = t.fill; g.fillText(l, 0, y);
+    });
+    g.restore();
+  }
+}
+let rq = 0;
+function renderSticker() { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => {
+  drawSticker(pg);
+  const t = S.texts.find(x => x.id === S.sel);
+  if (t && t.text.trim()) {
+    const bx = textBox(pg, t);
+    pg.save(); pg.translate(t.x, t.y); pg.rotate(t.rot * Math.PI / 180);
+    pg.setLineDash([8, 6]); pg.lineWidth = 2; pg.strokeStyle = '#ff3d7f';
+    pg.strokeRect(-bx.w / 2 - 10, -bx.h / 2 - 8, bx.w + 20, bx.h + 16); pg.restore();
+  }
+}); }
+
+// style controls
+bindRange('size', v => { S.person.scale = v / 100; renderSticker(); }, v => v + '%');
+bindRange('outline', v => { S.outline = v; renderSticker(); });
+document.querySelectorAll('#olColors .sw').forEach(b => b.addEventListener('click', () => {
+  S.olColor = b.dataset.c; document.querySelectorAll('#olColors .sw').forEach(x => x.setAttribute('aria-pressed', x === b)); renderSticker();
+}));
+$('olCustom').addEventListener('input', e => { S.olColor = e.target.value; document.querySelectorAll('#olColors .sw').forEach(x => x.setAttribute('aria-pressed', false)); renderSticker(); });
+$('shadow').addEventListener('change', e => { S.shadow = e.target.checked; renderSticker(); });
+
+// texts
+function addText(str, quiet) {
+  const t = { id: S.nextId++, text: str, font: 'Luckiest Guy', size: 56, stroke: 7, rot: -4, fill: '#ffffff', edge: '#111111', x: SZ / 2, y: S.texts.length ? SZ / 2 : SZ - 64 };
+  S.texts.push(t); S.sel = t.id; syncTextUI();
+  if (!quiet) { renderSticker(); $('tText').focus(); $('tText').select(); }
+}
+function syncTextUI() {
+  const list = $('textList'); list.textContent = '';
+  for (const t of S.texts) {
+    const b = document.createElement('button');
+    b.textContent = t.text.trim() || '(empty)'; b.setAttribute('aria-pressed', t.id === S.sel);
+    b.addEventListener('click', () => { S.sel = t.id; syncTextUI(); renderSticker(); });
+    list.appendChild(b);
+  }
+  const t = S.texts.find(x => x.id === S.sel);
+  $('textEd').hidden = !t;
+  if (!t) return;
+  $('tText').value = t.text; $('tFont').value = t.font;
+  $('tSize').value = t.size; $('tSizeO').textContent = t.size;
+  $('tStroke').value = t.stroke; $('tStrokeO').textContent = t.stroke;
+  $('tRot').value = t.rot; $('tRotO').textContent = t.rot + '°';
+  $('tFill').value = t.fill; $('tEdge').value = t.edge;
+}
+const cur = () => S.texts.find(x => x.id === S.sel);
+$('addText').addEventListener('click', () => addText('Your text'));
+$('tText').addEventListener('input', e => { const t = cur(); if (!t) return; t.text = e.target.value; const b = $('textList').querySelector('[aria-pressed=true]'); if (b) b.textContent = t.text.trim() || '(empty)'; renderSticker(); });
+$('tFont').addEventListener('change', e => { const t = cur(); if (!t) return; t.font = e.target.value; document.fonts.load('800 48px "' + t.font + '"').then(renderSticker, renderSticker); });
+bindRange('tSize', v => { const t = cur(); if (t) { t.size = v; renderSticker(); } });
+bindRange('tStroke', v => { const t = cur(); if (t) { t.stroke = v; renderSticker(); } });
+bindRange('tRot', v => { const t = cur(); if (t) { t.rot = v; renderSticker(); } }, v => v + '°');
+$('tFill').addEventListener('input', e => { const t = cur(); if (t) { t.fill = e.target.value; renderSticker(); } });
+$('tEdge').addEventListener('input', e => { const t = cur(); if (t) { t.edge = e.target.value; renderSticker(); } });
+$('tDel').addEventListener('click', () => { S.texts = S.texts.filter(x => x.id !== S.sel); S.sel = S.texts.length ? S.texts[S.texts.length - 1].id : null; syncTextUI(); renderSticker(); });
+
+// drag / pinch on preview
+const pp = new Map(); let drag = null, ppinch = null;
+function prevPos(e) { const r = pc.getBoundingClientRect(); return { x: (e.clientX - r.left) * SZ / r.width, y: (e.clientY - r.top) * SZ / r.height }; }
+function hitText(p) {
+  for (let i = S.texts.length - 1; i >= 0; i--) {
+    const t = S.texts[i]; if (!t.text.trim()) continue;
+    const bx = textBox(pg, t), a = -t.rot * Math.PI / 180, dx = p.x - t.x, dy = p.y - t.y;
+    const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
+    if (Math.abs(lx) <= bx.w / 2 + 14 && Math.abs(ly) <= bx.h / 2 + 12) return t;
+  }
+  return null;
+}
+pc.addEventListener('pointerdown', e => {
+  if (!S.cut) return;
+  pc.setPointerCapture(e.pointerId);
+  const p = prevPos(e); pp.set(e.pointerId, p);
+  if (pp.size === 1) {
+    const t = hitText(p);
+    if (t) { S.sel = t.id; syncTextUI(); drag = { t, ox: t.x - p.x, oy: t.y - p.y }; }
+    else drag = { person: true, ox: S.person.dx - p.x, oy: S.person.dy - p.y };
+    renderSticker();
+  } else if (pp.size === 2) {
+    const [a, b] = [...pp.values()];
+    const target = drag && drag.t ? drag.t : null;
+    ppinch = { d: Math.hypot(a.x - b.x, a.y - b.y), target, start: target ? target.size : S.person.scale };
+    drag = null;
+  }
+});
+pc.addEventListener('pointermove', e => {
+  if (!pp.has(e.pointerId)) return;
+  const p = prevPos(e); pp.set(e.pointerId, p);
+  if (ppinch && pp.size >= 2) {
+    const [a, b] = [...pp.values()], k = Math.hypot(a.x - b.x, a.y - b.y) / (ppinch.d || 1);
+    if (ppinch.target) { ppinch.target.size = Math.round(clamp(ppinch.start * k, 16, 160)); syncTextUI(); }
+    else { S.person.scale = clamp(ppinch.start * k, 0.4, 1.7); $('size').value = Math.round(S.person.scale * 100); $('sizeO').textContent = $('size').value + '%'; }
+    renderSticker();
+  } else if (drag) {
+    if (drag.t) { drag.t.x = clamp(p.x + drag.ox, 0, SZ); drag.t.y = clamp(p.y + drag.oy, 0, SZ); }
+    else { S.person.dx = clamp(p.x + drag.ox, -SZ / 2, SZ / 2); S.person.dy = clamp(p.y + drag.oy, -SZ / 2, SZ / 2); }
+    renderSticker();
+  }
+});
+function endPrev(e) { pp.delete(e.pointerId); if (pp.size < 2) ppinch = null; if (!pp.size) drag = null; }
+pc.addEventListener('pointerup', endPrev); pc.addEventListener('pointercancel', endPrev);
+
+// ---------- export ----------
+function toBlob(c, type, q) { return new Promise(r => c.toBlob(r, type, q)); }
+async function exportSticker() {
+  if (!S.cut) return;
+  await ensureFonts();
+  const c = mk(SZ, SZ), g = c.getContext('2d'); drawSticker(g);
+  let blob = null;
+  for (const q of [0.92, 0.85, 0.75, 0.65, 0.55, 0.45]) {
+    blob = await toBlob(c, 'image/webp', q);
+    if (!blob || blob.type !== 'image/webp' || blob.size <= 100 * 1024) break;
+  }
+  S.lastPng = await toBlob(c, 'image/png');
+  const isWebp = blob && blob.type === 'image/webp';
+  S.lastBlob = isWebp ? blob : null;
+  $('saveWebp').disabled = !isWebp;
+  const url = c.toDataURL(isWebp ? 'image/webp' : 'image/png', 0.9);
+  $('final').src = url; S.lastUrl = isWebp ? await blobUrl(blob) : url;
+  $('finalInfo').textContent = isWebp
+    ? '512 × 512 WebP, ' + Math.round(blob.size / 1024) + ' KB' + (blob.size <= 100 * 1024 ? ', within WhatsApp\'s 100 KB sticker limit.' : '. That is over WhatsApp\'s 100 KB limit, so try less text or a smaller outline.')
+    : 'This browser can\'t make WebP files, so save the PNG and let your sticker app convert it.';
+}
+function blobUrl(b) { return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
+let dlApi = null, dlTried = false;
+async function getDl() {
+  if (dlTried) return dlApi;
+  dlTried = true;
+  try { dlApi = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dlApi = null; }
+  return dlApi;
+}
+getDl();
+function stamp8() { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
+async function saveFile(blob, name) {
+  if (!blob) return;
+  const api = await getDl();
+  if (api) {
+    try { await api.save({ filename: name, data: blob }); toast('Saved ' + name + '. Find it in your Downloads.'); }
+    catch (e) {
+      const code = e && e.code;
+      if (code === 'declined') toast('Not saved.');
+      else if (code === 'host_unavailable') toast('This app can\'t save files. Open this page in Chrome to save stickers.', 5000);
+      else if (code === 'rate_limited') toast('One moment, a save is already waiting for you.');
+      else toast('Saving isn\'t available here. Open this page in Chrome to save stickers.', 5000);
+    }
+    return;
+  }
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Saving ' + name + '…');
+  } catch (e) { toast('Saving isn\'t available here. Open this page in Chrome to save stickers.', 5000); }
+}
+$('saveWebp').addEventListener('click', () => saveFile(S.lastBlob, 'sticker-' + stamp8() + '.webp'));
+$('savePng').addEventListener('click', () => saveFile(S.lastPng, 'sticker-' + stamp8() + '.png'));
+$('copyImg').addEventListener('click', async () => {
+  try {
+    if (!S.lastPng || !window.ClipboardItem) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': S.lastPng })]);
+    toast('Copied. Paste it into a chat on WhatsApp Web or desktop.');
+  } catch (e) { toast('Copying pictures isn\'t allowed here. Use Save instead.'); }
+});
+$('another').addEventListener('click', () => go('photo'));
+
+// ---------- my stickers (this browser only) ----------
+const KEY = 'stickersmash.v1';
+function loadTray() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+function saveTray(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
+function dataUrlToBlob(u) {
+  const [h, b64] = u.split(','), mime = (h.match(/data:([^;]+)/) || [])[1] || 'image/png';
+  const bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+function drawTray() {
+  const a = loadTray(), el = $('tray'); el.textContent = '';
+  $('trayEmpty').hidden = a.length > 0;
+  $('trayCount').textContent = a.length ? a.length + (a.length === 1 ? ' sticker' : ' stickers') + (a.length < 3 ? ', ' + (3 - a.length) + ' more for a WhatsApp pack' : '') : '';
+  a.forEach((s, i) => {
+    const f = document.createElement('figure');
+    const img = document.createElement('img'); img.src = s.url; img.alt = 'Saved sticker ' + (i + 1); img.className = 'checker';
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove sticker ' + (i + 1));
+    x.addEventListener('click', () => { const b = loadTray(); b.splice(i, 1); saveTray(b); drawTray(); });
+    const sv = document.createElement('button'); sv.className = 's'; sv.textContent = 'Save';
+    sv.addEventListener('click', () => saveFile(dataUrlToBlob(s.url), 'sticker-' + (i + 1) + (s.url.startsWith('data:image/webp') ? '.webp' : '.png')));
+    f.append(img, x, sv); el.appendChild(f);
+  });
+}
+$('keep').addEventListener('click', () => {
+  if (!S.lastUrl) return;
+  const a = loadTray(); a.unshift({ url: S.lastUrl, at: Date.now() });
+  if (a.length > 24) a.length = 24;
+  if (saveTray(a)) { drawTray(); toast('Kept. You have ' + a.length + (a.length === 1 ? ' sticker.' : ' stickers.')); }
+  else toast('This browser has no room to keep stickers. Save it instead.');
+});
+drawTray();
+}
+</script>
+</body>
+</html>
