@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HDoZTr9eSAifqah/hWc3Nc7+jCBTzVVU+iQNGouB838=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sticker smash</title>
 <meta name="claude:search" content="A sticker maker that cuts a person out of a photo in the browser, lets you paint back missed fingers or erase leftovers with a zoomable brush, then adds a white outline and bold text. It exports a 512 by 512 transparent WebP sized for WhatsApp stickers, plus a PNG. Works like a background remover and meme sticker editor in one bright yellow page.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Baloo+2:wght@800&family=Baloo+Tamma+2:wght@800&family=Bangers&family=Inter:wght@400;600;800&family=Luckiest+Guy&family=Poppins:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fffaf0,#16121f);--ink:light-dark(#1b1724,#f6f1ff);--soft:light-dark(#6a6275,#b3a9c4);--card:light-dark(#ffffff,#221c2e);--line:light-dark(#e8e0cf,#3a3148);--sun:#ffd23f;--hot:#ff3d7f;--deep:#1b1724}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -196,7 +196,8 @@ textarea{min-height:64px;resize:vertical}
   <div class="card">
     <div class="row" style="margin-top:0;justify-content:space-between"><strong>My stickers</strong><span class="muted" id="trayCount"></span></div>
     <div class="tray" id="tray"></div>
-    <p class="muted" id="trayEmpty">Stickers you keep stay in this browser on this phone.</p>
+    <p class="muted">Stickers you keep are stored only in this browser on this device. They are never uploaded. Anyone who uses this browser can see them, and clearing the site's data removes them.</p>
+    <div class="row"><button class="btn" id="clearTray" hidden>Remove all kept stickers</button></div>
   </div>
 </section>
 </main>
@@ -792,7 +793,14 @@ $('another').addEventListener('click', () => go('photo'));
 
 // ---------- my stickers (this browser only) ----------
 const KEY = 'stickersmash.v1';
-function loadTray() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
+// Only accept what this page itself saves: small base64 WebP or PNG data URLs.
+const okUrl = u => typeof u === 'string' && u.length < 400000 && /^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(u);
+function loadTray() {
+  try {
+    const a = JSON.parse(localStorage.getItem(KEY) || '[]');
+    return Array.isArray(a) ? a.filter(s => s && okUrl(s.url)).slice(0, 24) : [];
+  } catch (e) { return []; }
+}
 function saveTray(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
 function dataUrlToBlob(u) {
   const [h, b64] = u.split(','), mime = (h.match(/data:([^;]+)/) || [])[1] || 'image/png';
@@ -802,7 +810,7 @@ function dataUrlToBlob(u) {
 }
 function drawTray() {
   const a = loadTray(), el = $('tray'); el.textContent = '';
-  $('trayEmpty').hidden = a.length > 0;
+  $('clearTray').hidden = !a.length;
   $('trayCount').textContent = a.length ? a.length + (a.length === 1 ? ' sticker' : ' stickers') + (a.length < 3 ? ', ' + (3 - a.length) + ' more for a WhatsApp pack' : '') : '';
   a.forEach((s, i) => {
     const f = document.createElement('figure');
@@ -814,8 +822,14 @@ function drawTray() {
     f.append(img, x, sv); el.appendChild(f);
   });
 }
+$('clearTray').addEventListener('click', () => {
+  if ($('clearTray').dataset.sure !== '1') { $('clearTray').dataset.sure = '1'; $('clearTray').textContent = 'Tap again to remove all'; setTimeout(() => { $('clearTray').dataset.sure = ''; $('clearTray').textContent = 'Remove all kept stickers'; }, 4000); return; }
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  $('clearTray').dataset.sure = ''; $('clearTray').textContent = 'Remove all kept stickers';
+  drawTray(); toast('All kept stickers removed from this browser.');
+});
 $('keep').addEventListener('click', () => {
-  if (!S.lastUrl) return;
+  if (!S.lastUrl || !okUrl(S.lastUrl)) { toast('This sticker is too large to keep here. Save it instead.'); return; }
   const a = loadTray(); a.unshift({ url: S.lastUrl, at: Date.now() });
   if (a.length > 24) a.length = 24;
   if (saveTray(a)) { drawTray(); toast('Kept. You have ' + a.length + (a.length === 1 ? ' sticker.' : ' stickers.')); }

@@ -5,8 +5,8 @@
 var StickerEngine = (function () {
   var BASE = '';
   var MODELS = {
-    fast: { files: ['models/fast-0.bin', 'models/fast-1.bin'], size: 44342436 },
-    best: { files: ['models/best-0.bin', 'models/best-1.bin', 'models/best-2.bin', 'models/best-3.bin'], size: 88188479 }
+    fast: { files: ['models/fast-0.bin', 'models/fast-1.bin'], size: 44342436, sha256: '7001d60734fdc112dd9c062635fb59cd401fb82a9d4213134bce4dbd655c803a' },
+    best: { files: ['models/best-0.bin', 'models/best-1.bin', 'models/best-2.bin', 'models/best-3.bin'], size: 88188479, sha256: 'b6e8497ba978a6f5fbb647e419d2696cd80df5a23cb6a8ea532021911bd76acb' }
   };
   var DB = 'stickersmash-models', STORE = 'm', VERSION_TAG = 'isnet-1.4.5';
   var session = null, loaded = null, ortReady = null;
@@ -42,10 +42,21 @@ var StickerEngine = (function () {
     } catch (e) { /* storage may be unavailable or full */ }
   }
 
+  // Check the model bytes against a known SHA-256, so a corrupted download or a
+  // tampered cache is never run. Skipped only where the browser has no Web Crypto
+  // (plain-http pages on a local network).
+  async function verify(bytes, m) {
+    var subtle = self.crypto && self.crypto.subtle;
+    if (!subtle) return true;
+    var d = new Uint8Array(await subtle.digest('SHA-256', bytes)), hex = '';
+    for (var i = 0; i < d.length; i++) hex += (d[i] < 16 ? '0' : '') + d[i].toString(16);
+    return hex === m.sha256;
+  }
+
   async function fetchModel(name, post) {
     var key = VERSION_TAG + ':' + name, m = MODELS[name];
     var cached = await cacheGet(key);
-    if (cached && cached.byteLength === m.size) {
+    if (cached && cached.byteLength === m.size && await verify(cached, m)) {
       post({ type: 'progress', loaded: 1, total: 1, cached: true });
       return new Uint8Array(cached);
     }
@@ -64,6 +75,7 @@ var StickerEngine = (function () {
       }
     }
     if (pos !== m.size) throw new Error('model download was incomplete, please try again');
+    if (!(await verify(out, m))) throw new Error('the model download did not match the expected file, please try again');
     cachePut(key, out.buffer);
     return out;
   }

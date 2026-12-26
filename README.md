@@ -87,6 +87,27 @@ Things to know on iPhone:
 3. Create a new pack in that app and import your saved stickers.
 4. Tap **Add to WhatsApp**.
 
+## Privacy and security
+
+- **Photos stay on the device.** The cut-out runs in the browser. Nothing is uploaded, and there is no server, account, cookie or tracking.
+- **Keep in my stickers** stores finished stickers as small images in the browser's local storage, on that device only. Anyone using the same browser can see them, and other pages served from the same address (`<user>.github.io`) can read that storage too, so don't host untrusted pages under the same GitHub account. **Remove all kept stickers** deletes them, and so does clearing the site's data.
+- **Fonts are self-hosted** in `fonts/`, so opening the page sends no requests to Google or any other third party.
+- **Model integrity:** after download, and each time it loads from the cache, the model is checked against a known SHA-256 before it runs. The check needs Web Crypto, which browsers only offer on https or localhost.
+- **Content Security Policy:** `index.html` carries a strict CSP. The page can only load its own files, its one inline script is pinned by hash, and it can only start workers from its own files or Blob URLs.
+- **Stored data is validated:** the sticker tray only shows base64 WebP or PNG data images, so tampered storage can't load outside URLs.
+- **Not covered:** GitHub Pages can't send security headers such as `frame-ancestors`, so another site could embed the page in a frame. GitHub itself keeps standard server logs for Pages visits.
+
+## Visitor counts
+
+GitHub has no visitor analytics for Pages sites. Insights → Traffic in the repository only counts visits to the repository on github.com, for the last 14 days.
+
+For free, cookie-free counts, use a privacy-friendly service such as GoatCounter or Cloudflare Web Analytics. Each gives you a small script tag, and the CSP in `index.html` then has to allow that service's script and request hosts.
+
+## Stop serving
+
+- **GitHub Pages:** Settings → Pages, then **Unpublish site** in the menu next to the live address (or set the branch to **None** and save). Making the repository private on a free plan also stops the site.
+- **Local server:** press **Ctrl+C** in the terminal running `python -m http.server`. In Termux, tap **CTRL** on the extra-keys row, then **C**.
+
 ## How it works
 
 | Path | What it is |
@@ -94,6 +115,7 @@ Things to know on iPhone:
 | `index.html` | The whole UI and canvas work: brushes, edge clean-up, outline, text, export |
 | `worker.js` | The cut-out engine. Runs as a Web Worker started from a Blob URL, or on the page itself as a fallback |
 | `ort/` | onnxruntime-web 1.17.3 (WASM, single thread) |
+| `fonts/`, `fonts.css` | Self-hosted fonts (Fontsource builds, OFL-1.1 and Apache-2.0) |
 | `models/` | ISNet background-removal model in 22 MB pieces. `best-*` is fp16 (88 MB), `fast-*` is int8 (44 MB) |
 
 1. The photo is drawn to a canvas, capped at 1600 px on its longest side.
@@ -105,9 +127,10 @@ Things to know on iPhone:
 
 ## Testing status
 
-Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off. Not yet tested on a real Android phone or iPhone.
+Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off. Not yet tested on a real Android phone or iPhone. The privacy fixes (self-hosted fonts, CSP, model hash check, storage validation) were tested in headless Chromium, including inside a sandboxed frame.
 
 ## Licences
 
 - `models/` comes from `@imgly/background-removal-data` 1.4.5, licensed under the GNU AGPL v3 (`licenses/imgly-background-removal-data-AGPL-3.0.md`). If you host this publicly, keep this source available.
 - `ort/` is onnxruntime-web, MIT licensed (`licenses/onnxruntime-web-MIT.txt`).
+- `fonts/` are from Fontsource: Inter, Poppins, Anton, Bangers, Baloo 2 and Baloo Tamma 2 under the SIL Open Font License 1.1, and Luckiest Guy under Apache 2.0.
