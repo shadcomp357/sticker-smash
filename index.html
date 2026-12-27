@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pZdE5QTMdwzBDMXLl1i5tLfFMgVsUwzhjAIQuMZBgV0=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WDf4CefF2jpThP9q5so9HlV8TpnW+twOz03iU854aSw=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sticker smash</title>
@@ -71,28 +71,17 @@ textarea{min-height:64px;resize:vertical}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 video{display:block}
 header .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.lang{display:flex;border:2px solid var(--deep);border-radius:999px;overflow:hidden;flex:0 0 auto}
-.lang button{min-height:40px;min-width:48px;border:0;background:transparent;color:var(--deep);font:800 15px/1 "Baloo 2",Inter,sans-serif;padding:0 14px;cursor:pointer}
-.lang button[aria-pressed=true]{background:var(--deep);color:var(--sun)}
+[hidden]{display:none!important}
 .emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:10px 0 4px}
 .emojis button{height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:26px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;cursor:pointer;padding:0}
 .emojis button:active{transform:scale(.92)}
 #emojiIn{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:16px Inter,system-ui,sans-serif}
-:lang(hi) h1,:lang(hi) .drop b{font-family:"Baloo 2","Luckiest Guy",sans-serif;font-weight:800;letter-spacing:0}
-:lang(hi) h2,:lang(hi) .btn,:lang(hi) nav button,:lang(hi) .seg button,:lang(hi) strong{font-family:"Baloo 2",Inter,sans-serif;font-weight:800}
-:lang(hi) body{line-height:1.6}
 
 </style>
 </head>
 <body>
 <header><div class="in">
-  <div class="top">
-    <h1 data-i18n="title">Sticker smash</h1>
-    <div class="lang" id="langSwitch" role="group" aria-label="Language / भाषा">
-      <button data-lang="en" lang="en" aria-pressed="true">English</button>
-      <button data-lang="hi" lang="hi" aria-pressed="false">हिंदी</button>
-    </div>
-  </div>
+  <h1 data-i18n="title">Sticker smash</h1>
   <p data-i18n="tagline">Cut yourself out of a photo or a short clip, fix the edges, add an outline, text and emoji, and save a WhatsApp-ready sticker or GIF.</p>
   <nav id="steps">
     <button data-step="photo" aria-current="true" data-i18n="stepPhoto">1 Photo</button>
@@ -284,13 +273,10 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 const pressSeg = (sel, el) => $$(sel).forEach(x => x.setAttribute('aria-pressed', x === el));
 
 // ---------- words ----------
-// All wording lives in lang.js, one block per language. T('key', ...) gives the current
-// language's words, falling back to English. say() remembers how an element's words were made,
-// so switching language redraws them.
+// All wording lives in lang.js. T('key', ...) gives the words for a key.
 const LANGS = window.STICKER_LANGS || { en: {} };
-let LC = 'en';
 function T(k, ...a) {
-  const L = LANGS[LC] || {}, d = L[k] !== undefined ? L[k] : (LANGS.en || {})[k];
+  const d = (LANGS.en || {})[k];
   if (d === undefined) return k;
   return typeof d === 'function' ? d(...a) : d;
 }
@@ -1336,36 +1322,16 @@ $('keep').addEventListener('click', () => {
 });
 drawTray();
 
-// ---------- language ----------
-const LKEY = 'stickersmash.lang';
-function applyLang(code, user) {
-  const prev = LC;
-  LC = LANGS[code] ? code : 'en';
-  document.documentElement.lang = LC;
+// ---------- words on the page ----------
+function applyWords() {
   document.title = T('title');
   $$('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
   $$('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
   $$('[data-i18n-ph]').forEach(el => el.setAttribute('placeholder', T(el.dataset.i18nPh)));
-  $$('#langSwitch button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LC));
-  for (const { el, f, attr } of said.values()) { if (attr) el.setAttribute(attr, f()); else el.textContent = f(); }
-  $('speedO').textContent = $('speed').value + ' ' + T('ms');
-  buildEmojiRow(); drawTray();
-  // Untouched starter text follows the language, in that language's font.
-  if (prev !== LC) for (const t of S.texts) {
-    if (!t.auto) continue;
-    t.text = T(S.defKey || 'defaultSticker');
-    const was = (LANGS[prev] || {}).textFont || 'Luckiest Guy';
-    if (t.font === was) t.font = T('textFont');
-  }
-  syncTextUI();
-  if (!$('s-style').hidden) ensureFonts().then(renderSticker);
-  if (!$('s-save').hidden) go('save');
-  if (user) { try { localStorage.setItem(LKEY, LC); } catch (e) {} }
+  buildEmojiRow();
 }
-$$('#langSwitch button').forEach(b => b.addEventListener('click', () => applyLang(b.dataset.lang, true)));
-let startLang = null;
-try { startLang = localStorage.getItem(LKEY); } catch (e) {}
-if (!startLang || !LANGS[startLang]) startLang = /^hi\b/i.test(navigator.language || '') ? 'hi' : 'en';
+// An earlier version could save a language choice here; English is the only one now.
+try { localStorage.removeItem('stickersmash.lang'); } catch (e) {}
 say('ghost', () => S.ghost ? T('hidePhoto') : T('showPhoto'));
 say('play', () => S.playing ? T('pause') : T('play'));
 say('toSave', () => T('toSaveSticker'));
@@ -1373,7 +1339,7 @@ say('saveTitle', () => T('saveTitleSticker'));
 say('final', () => T('altSticker'), 'alt');
 say('status', () => T('ready'));
 setKind(S.kind);
-applyLang(startLang, false);
+applyWords();
 }
 </script>
 </body>

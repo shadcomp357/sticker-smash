@@ -17,7 +17,6 @@ It is built to fix the common problems with automatic sticker makers, such as ra
 | **1. Photo** | Choose **Sticker** (one photo) or **GIF** (2 to 6 photos of the same pose, or a video clip). For a clip, pick where to start, how long (1 to 3 seconds) and how smooth (4 to 10 frames a second). Two models run on the phone: a person model that keeps the whole body, clothes included, and an edge model for fingers and hair (**Best** 88 MB or **Fast** 44 MB). They download once and are then remembered. |
 | **2. Edges** | **Restore** brush paints back anything the AI missed, like fingers or hair. **Erase** brush removes leftovers, like a chair. Pinch to zoom, undo and redo. Sliders to clean and smooth edges, and an automatic clean-up of leftover background bits. For a GIF, step through the frames, and tick **Paint on every frame at once** to erase a background bit from the whole clip in one stroke. |
 | **3. Style** | Outline width and colour (white, black, yellow or any colour), optional soft shadow. Drag and pinch to move and resize yourself. Add several text lines with a choice of fonts (including Hindi and Kannada), size, edge colour and tilt. Add emojis from a quick row of expressions or type any emoji from the phone keyboard; each emoji moves, resizes, tilts and deletes on its own, and emojis typed inside a text line draw in colour too. A GIF plays live here, with frame time and back-and-forth controls. |
-| **Language** | Switch the whole page between **English** and **हिंदी** from the top right. The choice is remembered on the device. |
 | **4. Save** | Sticker: save a **WebP** (512×512, kept under WhatsApp's 100 KB limit) or a **PNG**, and keep stickers in a "My stickers" tray to build a pack. GIF: save a looping **GIF** (white, black or see-through background) and an **animated WebP sticker** (512×512, kept under WhatsApp's 500 KB limit). |
 
 ## Open it
@@ -43,16 +42,6 @@ python -m http.server 8000
 ```
 
 Open http://localhost:8000. To try it on your phone, connect both to the same Wi-Fi and open `http://<your-laptop-ip>:8000` on the phone.
-
-## Languages
-
-All the words on the page live in `lang.js`, one block per language (`en` and `hi` today). To add a language:
-
-1. Copy the whole `en` block in `lang.js`, name it with the language's code (for example `kn` for Kannada) and translate every value. Keep the keys on the left as they are. Any key you leave out falls back to English.
-2. Set `name` to the language's own name in its own script, and `textFont` to a font from `fonts.css` that has that script (Baloo Tamma 2 for Kannada).
-3. Add a button for it in `index.html`, inside `<div id="langSwitch">`, the same way as the two that are there.
-
-The page picks Hindi on first visit when the phone is set to Hindi, and English otherwise.
 
 ## Install on Android
 
@@ -106,7 +95,7 @@ Things to know on iPhone:
 
 - **Photos stay on the device.** The cut-out runs in the browser. Nothing is uploaded, and there is no server, account, cookie or tracking.
 - **Keep in my stickers** stores finished stickers as small images in the browser's local storage, on that device only. Anyone using the same browser can see them, and other pages served from the same address (`<user>.github.io`) can read that storage too, so don't host untrusted pages under the same GitHub account. **Remove all kept stickers** deletes them, and so does clearing the site's data.
-- **Language choice** (`en` or `hi`) is the only other thing saved, in the same local storage. The emoji font comes from the phone itself, so nothing is downloaded for it.
+- **Emojis** use the phone's own emoji font, so nothing is downloaded for them.
 - **Fonts are self-hosted** in `fonts/`, so opening the page sends no requests to Google or any other third party.
 - **Model integrity:** after download, and each time it loads from the cache, the model is checked against a known SHA-256 before it runs. The check needs Web Crypto, which browsers only offer on https or localhost.
 - **Content Security Policy:** `index.html` carries a strict CSP. The page can only load its own files, its one inline script is pinned by hash, and it can only start workers from its own files or Blob URLs.
@@ -129,7 +118,7 @@ For free, cookie-free counts, use a privacy-friendly service such as GoatCounter
 | Path | What it is |
 | --- | --- |
 | `index.html` | The whole UI and canvas work: brushes, edge clean-up, outline, text, emoji, export |
-| `lang.js` | All the page's words, one block per language |
+| `lang.js` | All the words shown on the page, kept in one place |
 | `worker.js` | The cut-out engine. Runs as a Web Worker started from a Blob URL, or on the page itself as a fallback |
 | `ort/` | onnxruntime-web 1.17.3 (WASM, single thread) |
 | `fonts/`, `fonts.css` | Self-hosted fonts (Fontsource builds, OFL-1.1 and Apache-2.0) |
@@ -147,7 +136,7 @@ For free, cookie-free counts, use a privacy-friendly service such as GoatCounter
 
 ## Testing status
 
-Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off, and on a selfie with a dark shirt in front of a dark chair, where the shirt is now kept. GIFs were tested from 3 photos and from short clips, frame by frame, and the animated WebP was checked to decode with 512×512 frames and the right timing. A real phone opened the page and finished a cut-out on Dec 27, 2026. Not yet tested on a real Android phone or iPhone. English and Hindi were checked at phone width (360 px) for wrapping and cut-off words, and emojis were checked on a sticker and on a GIF. The privacy fixes (self-hosted fonts, CSP, model hash check, storage validation) were tested in headless Chromium, including inside a sandboxed frame.
+Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off, and on a selfie with a dark shirt in front of a dark chair, where the shirt is now kept. GIFs were tested from 3 photos and from short clips, frame by frame, and the animated WebP was checked to decode with 512×512 frames and the right timing. A real phone opened the page and finished a cut-out on Dec 27, 2026. Not yet tested on a real Android phone or iPhone. The page was checked at phone width (360 px) for wrapping and cut-off words, and emojis were checked on a sticker and on a GIF. The privacy fixes (self-hosted fonts, CSP, model hash check, storage validation) were tested in headless Chromium, including inside a sandboxed frame.
 
 ## Licences
 
