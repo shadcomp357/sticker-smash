@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HDoZTr9eSAifqah/hWc3Nc7+jCBTzVVU+iQNGouB838=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5O/ltazJMzktzbhkMeF1jtZq5qnraENK//U9EyPSBwI=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sticker smash</title>
-<meta name="claude:search" content="A sticker maker that cuts a person out of a photo in the browser, lets you paint back missed fingers or erase leftovers with a zoomable brush, then adds a white outline and bold text. It exports a 512 by 512 transparent WebP sized for WhatsApp stickers, plus a PNG. Works like a background remover and meme sticker editor in one bright yellow page.">
+<meta name="claude:search" content="A sticker and GIF maker that cuts a person out of a photo or a short video clip in the browser, keeping clothes and fingers, with a zoomable brush to fix edges. It adds a white outline and bold text, then exports a 512 by 512 WebP sticker for WhatsApp, a looping GIF, or an animated WebP sticker. Works like a background remover and meme sticker editor in one bright yellow page.">
 <link rel="stylesheet" href="fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fffaf0,#16121f);--ink:light-dark(#1b1724,#f6f1ff);--soft:light-dark(#6a6275,#b3a9c4);--card:light-dark(#ffffff,#221c2e);--line:light-dark(#e8e0cf,#3a3148);--sun:#ffd23f;--hot:#ff3d7f;--deep:#1b1724}
@@ -69,12 +69,14 @@ textarea{min-height:64px;resize:vertical}
 #toast.show{opacity:1}
 .err{color:var(--hot);font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+video{display:block}
+
 </style>
 </head>
 <body>
 <header><div class="in">
   <h1>Sticker smash</h1>
-  <p>Cut yourself out of a photo, fix the edges, add an outline and text, save a WhatsApp-ready sticker.</p>
+  <p>Cut yourself out of a photo or a short clip, fix the edges, add an outline and text, and save a WhatsApp-ready sticker or GIF.</p>
   <nav id="steps">
     <button data-step="photo" aria-current="true">1 Photo</button>
     <button data-step="edit" disabled>2 Edges</button>
@@ -85,19 +87,32 @@ textarea{min-height:64px;resize:vertical}
 
 <main>
 <section id="s-photo">
+  <div class="seg" id="kind" style="margin-bottom:12px">
+    <button data-k="sticker" aria-pressed="true">Sticker · 1 photo</button>
+    <button data-k="gif" aria-pressed="false">GIF · photos or clip</button>
+  </div>
   <label class="drop" id="drop" for="file">
     <svg viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="20" width="80" height="62" rx="14" fill="#ffd23f" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="51" r="17" fill="#fff" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="51" r="8" fill="#ff3d7f"/><rect x="30" y="11" width="22" height="12" rx="4" fill="currentColor"/></svg>
-    <b>Pick a photo</b>
-    <span class="muted">Take a new one or choose from your gallery. Faces and hand gestures work best when the whole hand is in the frame.</span>
+    <b id="dropTitle">Pick a photo</b>
+    <span class="muted" id="dropHint">Take a new one or choose from your gallery. Faces and hand gestures work best when the whole hand is in the frame.</span>
     <input id="file" type="file" accept="image/*" hidden>
   </label>
+  <div class="card" id="clipCard" hidden>
+    <strong>Your clip</strong>
+    <video id="clip" muted playsinline preload="auto" style="width:100%;max-height:46vh;border-radius:14px;margin-top:8px;background:#000"></video>
+    <div class="ctl"><label for="clipStart">Start at</label><input id="clipStart" type="range" min="0" max="0" step="0.1" value="0"><output id="clipStartO">0.0 s</output></div>
+    <div class="ctl"><label for="clipLen">Length</label><input id="clipLen" type="range" min="1" max="3" step="0.5" value="2"><output id="clipLenO">2 s</output></div>
+    <div class="ctl"><label for="clipFps">Smoothness</label><input id="clipFps" type="range" min="4" max="10" step="1" value="6"><output id="clipFpsO">6 fps</output></div>
+    <p class="muted" id="clipInfo" style="margin:4px 0 0"></p>
+    <div class="row"><button class="btn main" id="clipGo">Make GIF from this clip</button><button class="btn" id="clipCancel">Pick another</button></div>
+  </div>
   <div class="card">
-    <div class="row" style="margin-top:0"><strong>Cut-out quality</strong></div>
+    <div class="row" style="margin-top:0"><strong>Edge detail</strong></div>
     <div class="seg" id="quality">
       <button data-q="best" aria-pressed="true">Best · 88 MB</button>
       <button data-q="fast" aria-pressed="false">Fast · 44 MB</button>
     </div>
-    <p class="muted" style="margin:8px 0 0">The cut-out runs on your phone, so your photo never leaves it. The model downloads once, then the page remembers it. Best gives much cleaner edges. Fast is a smaller download for older phones, but leaves more leftovers, like bits of a chair.</p>
+    <p class="muted" style="margin:8px 0 0">Two AI models run on your phone, so your photos and clips never leave it: one finds the whole person, clothes included, and one traces fine edges like fingers and hair. They download once (26 MB plus the size above), then the page remembers them. Clips with many frames use the person model only, to stay quick.</p>
     <div id="work" hidden>
       <div class="bar"><i id="barFill"></i></div>
       <div id="status" class="muted">Getting ready…</div>
@@ -109,6 +124,7 @@ textarea{min-height:64px;resize:vertical}
   <h2>Fix the edges</h2>
   <p class="muted" style="margin-top:-4px">Paint with one finger. Pinch with two fingers to zoom in on fingers and hair.</p>
   <canvas id="editView" class="checker"></canvas>
+  <div class="ctl" id="frameRow" hidden><label for="frame">Frame</label><input id="frame" type="range" min="1" max="1" value="1"><output id="frameO">1</output></div>
   <div class="row">
     <div class="seg" style="flex:1 1 100%" id="brushMode">
       <button data-m="restore" aria-pressed="true">Restore</button>
@@ -122,13 +138,14 @@ textarea{min-height:64px;resize:vertical}
   <div class="ctl"><label for="brush">Brush size</label><input id="brush" type="range" min="6" max="90" value="28"><output id="brushO">28</output></div>
   <div class="ctl"><label for="clean">Clean edges</label><input id="clean" type="range" min="0" max="100" value="70"><output id="cleanO">70</output></div>
   <div class="ctl"><label for="smooth">Smooth edges</label><input id="smooth" type="range" min="0" max="8" step="0.5" value="1"><output id="smoothO">1</output></div>
-  <div class="row"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="specks" checked style="width:22px;height:22px;accent-color:var(--hot)"> Remove loose specks</label></div>
+  <div class="row"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="specks" checked style="width:22px;height:22px;accent-color:var(--hot)"> Remove leftover background bits</label></div>
   <div class="row">
     <button class="btn" id="ghost" aria-pressed="true">Hide photo behind</button>
     <button class="btn" id="fitView">Fit to screen</button>
     <button class="btn" id="resetMask">Start over from auto cut</button>
   </div>
-  <div class="row"><button class="btn" id="redoBest" hidden>Redo cut with Best quality</button></div>
+  <div class="row" id="allRow" hidden><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="allFrames" style="width:22px;height:22px;accent-color:var(--hot)"> Paint on every frame at once</label></div>
+  <p class="muted" id="frameNote" hidden>The brush paints on the frame you're on, unless you tick the box above. The sliders apply to every frame.</p>
   <div class="row"><button class="btn main" data-go="style">Next: outline and text</button></div>
 </section>
 
@@ -136,6 +153,11 @@ textarea{min-height:64px;resize:vertical}
   <h2>Outline and text</h2>
   <p class="muted" style="margin-top:-4px">Drag yourself or any text to move it. Pinch to resize.</p>
   <canvas id="prev" class="checker" width="512" height="512"></canvas>
+  <div class="card" id="animCard" hidden>
+    <div class="row" style="margin-top:0;justify-content:space-between"><strong>Animation</strong><button class="btn" id="play">Pause</button></div>
+    <div class="ctl"><label for="speed">Frame time</label><input id="speed" type="range" min="60" max="700" step="10" value="160"><output id="speedO">160 ms</output></div>
+    <div class="row" id="bounceRow"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="bounce" checked style="width:22px;height:22px;accent-color:var(--hot)"> Play back and forth</label></div>
+  </div>
   <div class="card">
     <div class="ctl"><label for="size">Your size</label><input id="size" type="range" min="40" max="170" value="100"><output id="sizeO">100%</output></div>
     <div class="ctl"><label for="outline">Outline</label><input id="outline" type="range" min="0" max="22" value="9"><output id="outlineO">9</output></div>
@@ -173,109 +195,236 @@ textarea{min-height:64px;resize:vertical}
       </div>
     </div>
   </div>
-  <div class="row"><button class="btn main" data-go="save">Next: save sticker</button></div>
+  <div class="row"><button class="btn main" data-go="save" id="toSave">Next: save sticker</button></div>
 </section>
 
 <section id="s-save" hidden>
-  <h2>Save your sticker</h2>
+  <h2 id="saveTitle">Save your sticker</h2>
   <img id="final" class="checker" alt="Your finished sticker">
   <p class="muted" id="finalInfo" style="text-align:center"></p>
-  <div class="row">
-    <button class="btn main" id="saveWebp">Save sticker (WebP)</button>
-    <button class="btn" id="savePng">Save PNG</button>
-    <button class="btn" id="copyImg">Copy image</button>
+  <div id="stickerSave">
+    <div class="row">
+      <button class="btn main" id="saveWebp">Save sticker (WebP)</button>
+      <button class="btn" id="savePng">Save PNG</button>
+      <button class="btn" id="copyImg">Copy image</button>
+    </div>
+    <div class="row"><button class="btn" id="keep">Keep in my stickers</button><button class="btn" data-again>Make another</button></div>
+    <div class="note">
+      <strong>Getting it into WhatsApp</strong>
+      <ol>
+        <li>To send it as a picture, save it and share it from your gallery or files to any chat.</li>
+        <li>To use it as a real sticker, WhatsApp needs a pack of at least 3 stickers from a sticker app. Make 3 or more here, save them, then import them in a free sticker pack app from the Play Store and tap Add to WhatsApp.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-top:0;justify-content:space-between"><strong>My stickers</strong><span class="muted" id="trayCount"></span></div>
+      <div class="tray" id="tray"></div>
+      <p class="muted">Stickers you keep are stored only in this browser on this device. They are never uploaded. Anyone who uses this browser can see them, and clearing the site's data removes them.</p>
+      <div class="row"><button class="btn" id="clearTray" hidden>Remove all kept stickers</button></div>
+    </div>
   </div>
-  <div class="row"><button class="btn" id="keep">Keep in my stickers</button><button class="btn" id="another">Make another</button></div>
-  <div class="note">
-    <strong>Getting it into WhatsApp</strong>
-    <ol>
-      <li>To send it as a picture, save it and share it from your gallery or files to any chat.</li>
-      <li>To use it as a real sticker, WhatsApp needs a pack of at least 3 stickers from a sticker app. Make 3 or more here, save them, then import them in a free sticker pack app from the Play Store and tap Add to WhatsApp.</li>
-    </ol>
-  </div>
-  <div class="card">
-    <div class="row" style="margin-top:0;justify-content:space-between"><strong>My stickers</strong><span class="muted" id="trayCount"></span></div>
-    <div class="tray" id="tray"></div>
-    <p class="muted">Stickers you keep are stored only in this browser on this device. They are never uploaded. Anyone who uses this browser can see them, and clearing the site's data removes them.</p>
-    <div class="row"><button class="btn" id="clearTray" hidden>Remove all kept stickers</button></div>
+  <div id="gifSave" hidden>
+    <div class="row" style="justify-content:space-between"><strong>GIF background</strong></div>
+    <div class="seg" id="gifBg">
+      <button data-bg="white" aria-pressed="true">White</button>
+      <button data-bg="black" aria-pressed="false">Black</button>
+      <button data-bg="none" aria-pressed="false">See-through</button>
+    </div>
+    <div class="row">
+      <button class="btn main" id="saveGif">Save GIF</button>
+      <button class="btn" id="saveAnim">Save animated sticker (WebP)</button>
+    </div>
+    <div class="row"><button class="btn" data-again>Make another</button></div>
+    <div class="note">
+      <strong>Getting it into WhatsApp</strong>
+      <ol>
+        <li>To send it in a chat, save the GIF and attach it from your gallery or files. WhatsApp can show the see-through parts of a GIF as a solid colour, so White or Black is the safe choice.</li>
+        <li>To use it as an animated sticker, save the animated sticker file. WhatsApp needs a pack of at least 3 animated stickers from a sticker app, and a pack can't mix still and animated stickers.</li>
+      </ol>
+    </div>
   </div>
 </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-
 <script>
 {
 const $ = id => document.getElementById(id);
+const $$ = q => document.querySelectorAll(q);
 const toast = (msg, ms = 3200) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const pressSeg = (sel, el) => $$(sel).forEach(x => x.setAttribute('aria-pressed', x === el));
 
 // ---------- state ----------
+// A sticker is one frame; a GIF is several. Each frame keeps its own photo, mask and cut-out.
 const S = {
-  quality: 'best', src: null, W: 0, H: 0, aiMask: null, mask: null, cut: null, bbox: null,
+  kind: 'sticker', source: 'photo', quality: 'best', frames: [], fi: 0,
   mode: 'restore', brush: 28, clean: 70, specks: true, smooth: 1, ghost: true,
   undo: [], redo: [],
   view: { s: 1, x: 0, y: 0 },
   person: { scale: 1, dx: 0, dy: 0 },
   outline: 9, olColor: '#ffffff', shadow: true,
   texts: [], sel: null, nextId: 1,
-  lastBlob: null, lastPng: null, ranModel: null
+  allFrames: false, fps: 6, speed: 160, bounce: true, playing: true, pi: 0,
+  gifBg: 'white', lastBlob: null, lastPng: null, lastUrl: null, gifBlob: null, animBlob: null, union: null
 };
+const F = () => S.frames[S.fi];
+const isGif = () => S.kind === 'gif' && S.frames.length > 1;
 
 // ---------- steps ----------
 const steps = ['photo', 'edit', 'style', 'save'];
 function go(step) {
   steps.forEach(s => { $('s-' + s).hidden = s !== step; });
-  document.querySelectorAll('#steps button').forEach(b => b.setAttribute('aria-current', b.dataset.step === step));
+  $$('#steps button').forEach(b => b.setAttribute('aria-current', b.dataset.step === step));
+  stopAnim();
   if (step === 'edit') { sizeEdit(); fitView(); drawEdit(); }
-  if (step === 'style') { ensureFonts().then(renderSticker); }
-  if (step === 'save') { exportSticker(); }
+  if (step === 'style') { ensureFonts().then(() => { renderSticker(); startAnim(); }); }
+  if (step === 'save') { (isGif() ? exportGif() : exportSticker()); }
   window.scrollTo({ top: 0 });
 }
-function enableSteps() { document.querySelectorAll('#steps button').forEach(b => b.disabled = false); }
-document.querySelectorAll('#steps button').forEach(b => b.addEventListener('click', () => !b.disabled && go(b.dataset.step)));
-document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+function setSteps(on) { $$('#steps button').forEach(b => { if (b.dataset.step !== 'photo') b.disabled = !on; }); }
+$$('#steps button').forEach(b => b.addEventListener('click', () => !b.disabled && go(b.dataset.step)));
+$$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+$$('[data-again]').forEach(b => b.addEventListener('click', () => go('photo')));
 
-// ---------- quality ----------
-document.querySelectorAll('#quality button').forEach(b => b.addEventListener('click', () => {
-  S.quality = b.dataset.q;
-  document.querySelectorAll('#quality button').forEach(x => x.setAttribute('aria-pressed', x === b));
-}));
+// ---------- kind and quality ----------
+function setKind(k) {
+  S.kind = k;
+  pressSeg('#kind button', document.querySelector('#kind [data-k="' + k + '"]'));
+  const f = $('file');
+  if (k === 'gif') {
+    f.accept = 'image/*,video/*'; f.multiple = true;
+    $('dropTitle').textContent = 'Pick 2 or 3 photos, or a short clip';
+    $('dropHint').textContent = 'Photos of the same pose work best, like a nod in 2 or 3 steps. A clip can be any length; you choose up to 3 seconds of it.';
+  } else {
+    f.accept = 'image/*'; f.multiple = false;
+    $('dropTitle').textContent = 'Pick a photo';
+    $('dropHint').textContent = 'Take a new one or choose from your gallery. Faces and hand gestures work best when the whole hand is in the frame.';
+  }
+  $('clipCard').hidden = true;
+}
+$$('#kind button').forEach(b => b.addEventListener('click', () => setKind(b.dataset.k)));
+$$('#quality button').forEach(b => b.addEventListener('click', () => { S.quality = b.dataset.q; pressSeg('#quality button', b); }));
 
-// ---------- photo in ----------
+// ---------- files in ----------
 const drop = $('drop');
-$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; });
+$('file').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) takeFiles(fl); });
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const fl = [...e.dataTransfer.files]; if (fl.length) takeFiles(fl); });
 
-function loadFile(file) {
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    const max = 1600, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
-    const c = mk(W, H); c.getContext('2d').drawImage(img, 0, 0, W, H);
-    URL.revokeObjectURL(url);
-    S.src = c; S.W = W; S.H = H;
-    S.person = { scale: 1, dx: 0, dy: 0 };
-    runModel(S.quality);
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); toast('That file could not be opened as a photo. Try a JPG or PNG.'); };
-  img.src = url;
+function loadImage(file, max) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k));
+      const c = mk(W, H); c.getContext('2d').drawImage(img, 0, 0, W, H);
+      URL.revokeObjectURL(url); res(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That file could not be opened as a photo. Try a JPG or PNG.')); };
+    img.src = url;
+  });
+}
+async function takeFiles(files) {
+  const vids = files.filter(f => /^video\//.test(f.type));
+  const imgs = files.filter(f => /^image\//.test(f.type));
+  try {
+    if (S.kind === 'sticker' || (imgs.length === 1 && !vids.length)) {
+      if (!imgs.length) return toast('Pick a photo for a sticker, or switch to GIF for a clip.');
+      if (S.kind === 'gif') { toast('One photo makes a sticker. Pick 2 or more photos for a GIF.'); setKind('sticker'); }
+      const c = await loadImage(imgs[0], 1600);
+      S.source = 'photo';
+      await startFrames([c]);
+    } else if (vids.length) {
+      openClip(vids[0]);
+    } else {
+      if (imgs.length > 6) toast('Using the first 6 photos.');
+      const cs = [];
+      for (const f of imgs.slice(0, 6)) cs.push(await loadImage(f, 900));
+      S.source = 'photos';
+      await startFrames(cs);
+    }
+  } catch (e) { toast(e.message || String(e), 5000); }
 }
 
+// ---------- clip ----------
+const clip = $('clip');
+let clipUrl = null;
+function openClip(file) {
+  if (clipUrl) URL.revokeObjectURL(clipUrl);
+  clipUrl = URL.createObjectURL(file);
+  clip.src = clipUrl;
+  $('clipCard').hidden = false;
+  $('clipInfo').textContent = 'Loading the clip…';
+  clip.onloadedmetadata = () => {
+    const d = clip.duration;
+    if (!isFinite(d) || d <= 0) { $('clipInfo').textContent = 'This clip could not be read. Try an MP4 from your camera.'; return; }
+    $('clipStart').max = Math.max(0, d - 0.5).toFixed(1);
+    $('clipStart').value = 0; updClip();
+  };
+  clip.onerror = () => { $('clipInfo').textContent = 'This browser can\'t play that clip. Try an MP4 or WebM file.'; };
+  $('clipCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function clipRange() {
+  const d = clip.duration || 0, start = Math.min(+$('clipStart').value, Math.max(0, d - 0.3));
+  const len = Math.min(+$('clipLen').value, Math.max(0.3, d - start)), fps = +$('clipFps').value;
+  return { start, len, fps, n: Math.max(2, Math.round(len * fps)) };
+}
+function updClip() {
+  $('clipStartO').textContent = (+$('clipStart').value).toFixed(1) + ' s';
+  $('clipLenO').textContent = $('clipLen').value + ' s';
+  $('clipFpsO').textContent = $('clipFps').value + ' fps';
+  const r = clipRange();
+  $('clipInfo').textContent = 'Clip is ' + (clip.duration || 0).toFixed(1) + ' s long. The GIF uses ' + r.len.toFixed(1) + ' s from ' + r.start.toFixed(1) + ' s, as ' + r.n + ' frames.';
+  if (isFinite(clip.duration)) { try { clip.currentTime = r.start; } catch (e) {} }
+}
+['clipStart', 'clipLen', 'clipFps'].forEach(id => $(id).addEventListener('input', updClip));
+$('clipCancel').addEventListener('click', () => { $('clipCard').hidden = true; clip.removeAttribute('src'); clip.load(); });
+function seekTo(t) {
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if (done) return; done = true; clip.removeEventListener('seeked', on); res(); };
+    const on = () => { if (clip.requestVideoFrameCallback) clip.requestVideoFrameCallback(fin); else requestAnimationFrame(() => requestAnimationFrame(fin)); setTimeout(fin, 400); };
+    clip.addEventListener('seeked', on);
+    clip.currentTime = t;
+    setTimeout(fin, 4000);
+  });
+}
+$('clipGo').addEventListener('click', async () => {
+  const r = clipRange();
+  if (!clip.videoWidth) return toast('The clip isn\'t ready yet. Give it a moment.');
+  $('clipGo').disabled = true;
+  try {
+    clip.pause();
+    const k = Math.min(1, 640 / Math.max(clip.videoWidth, clip.videoHeight));
+    const W = Math.round(clip.videoWidth * k), H = Math.round(clip.videoHeight * k);
+    const cs = [];
+    setProgress(0.01, 'Reading frames from the clip…');
+    for (let i = 0; i < r.n; i++) {
+      await seekTo(Math.min(clip.duration - 0.02, r.start + i / r.fps));
+      const c = mk(W, H); c.getContext('2d').drawImage(clip, 0, 0, W, H); cs.push(c);
+    }
+    S.fps = r.fps; S.speed = Math.round(1000 / r.fps);
+    S.source = 'video';
+    $('clipCard').hidden = true;
+    await startFrames(cs);
+  } catch (e) { showErr('Could not read the clip: ' + (e.message || e)); }
+  finally { $('clipGo').disabled = false; }
+});
+
 // ---------- cut-out engine ----------
-// Runs in a Web Worker started from a blob URL. If the browser frame refuses
-// a worker, the same engine runs on the page itself (the page pauses while it works).
+// Runs in a Web Worker started from a Blob URL. If the browser frame refuses a worker,
+// the same engine runs on the page itself (the page pauses while it works).
 const BASE = new URL('.', location.href).href;
-let engine = null;
+let engine = null, fellBack = false;
 function setProgress(p, text) {
   $('work').hidden = false;
   $('barFill').style.width = Math.round(p * 100) + '%';
   if (text) $('status').textContent = text;
+  $('status').classList.remove('err');
 }
-function showErr(text) { $('status').textContent = text; $('status').classList.add('err'); }
+function showErr(text) { $('work').hidden = false; $('status').textContent = text; $('status').classList.add('err'); }
 function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
 async function workerEngine() {
   const r = await fetch(BASE + 'worker.js');
@@ -300,95 +449,185 @@ async function pageEngine() {
   });
   return { kind: 'page', send(msg, onMsg) { window.StickerEngine.handle(msg, m => onMsg(m)); }, stop() {} };
 }
-function makeInput() {
-  const t = mk(1024, 1024), g = t.getContext('2d');
-  g.drawImage(S.src, 0, 0, 1024, 1024);
-  const px = g.getImageData(0, 0, 1024, 1024).data, N = 1024 * 1024;
-  const input = new Float32Array(3 * N);
-  for (let i = 0; i < N; i++) {
-    input[i] = (px[i * 4] - 128) / 256;
-    input[i + N] = (px[i * 4 + 1] - 128) / 256;
-    input[i + 2 * N] = (px[i * 4 + 2] - 128) / 256;
+// Run one model. makeInput() builds a fresh input each try, since the buffer moves to the worker.
+async function infer(model, makeInput, onEvent) {
+  for (;;) {
+    if (!engine) {
+      try { engine = fellBack ? await pageEngine() : await workerEngine(); }
+      catch (e) { if (!fellBack) { fellBack = true; continue; } throw new Error('this browser frame could not start the cut-out engine (' + (e.message || e) + ')'); }
+    }
+    const eng = engine, inp = makeInput();
+    const res = await new Promise(resolve => {
+      eng.send({ type: 'run', model, input: inp.input, w: inp.w, h: inp.h, base: BASE }, m => {
+        if (m.type === 'mask' || m.type === 'error') resolve(m); else onEvent(m);
+      }, [inp.input.buffer]);
+    });
+    if (res.type === 'mask') return res;
+    eng.stop(); engine = null;
+    if (eng.kind === 'worker' && !res.engineReady && !fellBack) { fellBack = true; continue; }
+    throw new Error(res.message);
   }
-  return input;
 }
-async function runModel(q, fallback) {
-  setProgress(0.02, 'Getting ready…');
-  $('status').classList.remove('err');
-  if (!engine) {
-    try { engine = fallback ? await pageEngine() : await workerEngine(); }
-    catch (e) {
-      if (!fallback) return runModel(q, true);
-      return showErr('This browser frame could not start the cut-out engine (' + (e.message || e) + '). Try reloading the page.');
-    }
-  }
-  const eng = engine;
-  const input = makeInput();
-  const onMsg = m => {
-    if (m.type === 'progress') {
-      if (m.cached) setProgress(0.75, 'Model ready from last time.');
-      else setProgress(0.7 * m.loaded / m.total, 'Downloading the cut-out model (first time only): ' + mb(m.loaded) + ' of ' + mb(m.total));
-    } else if (m.type === 'status') {
-      const slow = m.text.startsWith('Cutting') ? (eng.kind === 'page' ? ' This can take 10 to 40 seconds, and the page will pause until it is done.' : ' This can take 10 to 40 seconds on a phone.') : '';
-      setProgress(0.8, m.text + slow);
-    } else if (m.type === 'mask') {
-      setProgress(1, 'Done in ' + Math.max(1, Math.round(m.ms / 1000)) + ' s.');
-      S.ranModel = q;
-      takeMask(m.mask);
-    } else if (m.type === 'error') {
-      eng.stop(); engine = null;
-      if (eng.kind === 'worker' && !m.engineReady) { runModel(q, true); return; }
-      showErr('Something went wrong: ' + m.message + '. If your phone is low on memory, try Fast quality or close other tabs.');
-    }
+function isnetInput(src) {
+  return () => {
+    const t = mk(1024, 1024), g = t.getContext('2d');
+    g.drawImage(src, 0, 0, 1024, 1024);
+    const px = g.getImageData(0, 0, 1024, 1024).data, N = 1024 * 1024, input = new Float32Array(3 * N);
+    for (let i = 0; i < N; i++) { input[i] = (px[i * 4] - 128) / 256; input[i + N] = (px[i * 4 + 1] - 128) / 256; input[i + 2 * N] = (px[i * 4 + 2] - 128) / 256; }
+    return { input, w: 1024, h: 1024 };
   };
-  eng.send({ type: 'run', model: q, input, base: BASE }, onMsg, [input.buffer]);
+}
+function personInput(src) {
+  return () => {
+    const k = 512 / Math.min(src.width, src.height);
+    const w = Math.max(32, Math.round(src.width * k / 32) * 32), h = Math.max(32, Math.round(src.height * k / 32) * 32);
+    const t = mk(w, h), g = t.getContext('2d');
+    g.drawImage(src, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data, N = w * h, input = new Float32Array(3 * N);
+    for (let i = 0; i < N; i++) { input[i] = px[i * 4] / 127.5 - 1; input[i + N] = px[i * 4 + 1] / 127.5 - 1; input[i + 2 * N] = px[i * 4 + 2] / 127.5 - 1; }
+    return { input, w, h };
+  };
+}
+// Scale a model's 0-1 mask to the frame size; returns alpha bytes (0-255).
+function scaleMask(arr, w, h, W, H) {
+  const id = new ImageData(w, h);
+  for (let i = 0; i < w * h; i++) { const o = i * 4; id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = Math.round(arr[i] * 255); }
+  const a = mk(w, h); a.getContext('2d').putImageData(id, 0, 0);
+  const b = mk(W, H), g = b.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) out[i] = d[i * 4 + 3];
+  return out;
+}
+// Square dilation of a 0/1 map by r pixels (running sums, linear time).
+function dilate(bin, W, H, r) {
+  if (r <= 0) return bin;
+  const tmp = new Uint8Array(W * H), out = new Uint8Array(W * H), row = new Int32Array(W + 1), col = new Int32Array(H + 1);
+  for (let y = 0; y < H; y++) {
+    const o = y * W; row[0] = 0;
+    for (let x = 0; x < W; x++) row[x + 1] = row[x] + bin[o + x];
+    for (let x = 0; x < W; x++) { const a = Math.max(0, x - r), b = Math.min(W, x + r + 1); tmp[o + x] = row[b] - row[a] > 0 ? 1 : 0; }
+  }
+  for (let x = 0; x < W; x++) {
+    col[0] = 0;
+    for (let y = 0; y < H; y++) col[y + 1] = col[y] + tmp[y * W + x];
+    for (let y = 0; y < H; y++) { const a = Math.max(0, y - r), b = Math.min(H, y + r + 1); out[y * W + x] = col[b] - col[a] > 0 ? 1 : 0; }
+  }
+  return out;
+}
+// Opening: shrink then grow back, which removes parts thinner than about 2r pixels.
+function openMap(bin, W, H, r) {
+  const inv = new Uint8Array(bin.length);
+  for (let p = 0; p < bin.length; p++) inv[p] = bin[p] ? 0 : 1;
+  const grownBg = dilate(inv, W, H, r), eroded = new Uint8Array(bin.length);
+  for (let p = 0; p < bin.length; p++) eroded[p] = grownBg[p] ? 0 : 1;
+  return dilate(eroded, W, H, r);
+}
+function alphaCanvas(a, W, H) {
+  const id = new ImageData(W, H);
+  for (let i = 0; i < W * H; i++) { const o = i * 4; id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = a[i]; }
+  const c = mk(W, H); c.getContext('2d').putImageData(id, 0, 0); return c;
 }
 
-function takeMask(arr) {
-  const N = 1024 * 1024, id = new ImageData(1024, 1024);
-  for (let i = 0; i < N; i++) { const o = i * 4; id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = Math.round(arr[i] * 255); }
-  const small = mk(1024, 1024); small.getContext('2d').putImageData(id, 0, 0);
-  const ai = mk(S.W, S.H), g = ai.getContext('2d');
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(small, 0, 0, S.W, S.H);
-  S.aiMask = ai;
-  S.mask = mk(S.W, S.H); S.mask.getContext('2d').drawImage(ai, 0, 0);
+async function startFrames(canvases) {
+  stopAnim();
+  setSteps(false);
+  const n = canvases.length, detail = n <= 4;
+  S.frames = canvases.map(c => ({ src: c, W: c.width, H: c.height, ai: null, mask: null, cut: null, bbox: null }));
+  S.fi = 0; S.pi = 0; S.person = { scale: 1, dx: 0, dy: 0 }; $('size').value = 100; $('sizeO').textContent = '100%';
+  if (S.source === 'photos') S.speed = 350;
+  const steps = n * (detail ? 2 : 1);
+  let done = 0;
+  const evt = label => m => {
+    if (m.type === 'progress') {
+      if (m.cached) setProgress((done + 0.5) / steps, label);
+      else setProgress(0.6 * (done / steps) + 0.35 * m.loaded / m.total, 'Downloading the cut-out models (first time only): ' + mb(m.loaded) + ' of ' + mb(m.total));
+    } else if (m.type === 'status') setProgress((done + 0.5) / steps, label);
+  };
+  try {
+    for (let i = 0; i < n; i++) {
+      const f = S.frames[i], tag = n > 1 ? ' (frame ' + (i + 1) + ' of ' + n + ')' : '';
+      const slow = fellBack ? ' The page may pause while it works.' : '';
+      const pm = await infer('person', personInput(f.src), evt('Finding the person' + tag + '…' + slow));
+      done++;
+      const m = scaleMask(pm.mask, pm.w, pm.h, f.W, f.H);
+      let a = m;
+      if (detail) {
+        const im = await infer(S.quality, isnetInput(f.src), evt('Tracing fine edges' + tag + '…' + slow));
+        done++;
+        const d = scaleMask(im.mask, 1024, 1024, f.W, f.H);
+        // Keep the person model's whole body (clothes included) and add the edge model's
+        // detail, like fingers and hair, only close to the person.
+        const core = new Uint8Array(f.W * f.H);
+        for (let p = 0; p < core.length; p++) core[p] = m[p] >= 204 ? 1 : 0;
+        const near = dilate(core, f.W, f.H, Math.round(60 * Math.max(f.W, f.H) / 1600));
+        a = new Uint8Array(f.W * f.H);
+        for (let p = 0; p < a.length; p++) a[p] = Math.max(m[p], near[p] ? d[p] : 0);
+      }
+      f.ai = a;
+    }
+    if (S.source === 'video' && n >= 3) smoothOverTime();
+    for (const f of S.frames) { f.mask = alphaCanvas(f.ai, f.W, f.H); computeCut(f); }
+    computeUnion();
+    setProgress(1, n > 1 ? 'Done: ' + n + ' frames cut out.' : 'Done.');
+  } catch (e) {
+    showErr('Something went wrong: ' + (e.message || e) + '. If your phone is low on memory, try Fast, fewer frames, or close other tabs.');
+    return;
+  }
   S.undo = []; S.redo = []; updUndo();
-  computeCut();
-  enableSteps();
-  $('redoBest').hidden = S.ranModel === 'best';
-  if (!S.texts.length) addText('Seriously?', true);
+  $('frameRow').hidden = $('frameNote').hidden = $('allRow').hidden = n < 2;
+  $('frame').max = n; $('frame').value = 1; $('frameO').textContent = '1 of ' + n;
+  $('animCard').hidden = n < 2; $('bounceRow').hidden = S.source !== 'photos';
+  $('speed').value = S.speed; $('speedO').textContent = S.speed + ' ms';
+  $('toSave').textContent = n > 1 ? 'Next: save GIF' : 'Next: save sticker';
+  setSteps(true);
+  if (!S.texts.length) addText(n > 1 ? 'Thank you!' : 'Seriously?', true);
   go('edit');
+}
+// A pixel's mask is the middle of its value in the frames before, at and after it,
+// so the edge doesn't flicker from frame to frame.
+function smoothOverTime() {
+  const fr = S.frames, n = fr.length, N = fr[0].ai.length;
+  if (fr.some(f => f.ai.length !== N)) return;
+  const out = fr.map(() => new Uint8Array(N));
+  for (let t = 0; t < n; t++) {
+    const a = fr[Math.max(0, t - 1)].ai, b = fr[t].ai, c = fr[Math.min(n - 1, t + 1)].ai, o = out[t];
+    for (let p = 0; p < N; p++) { const x = a[p], y = b[p], z = c[p]; o[p] = Math.max(Math.min(x, y), Math.min(Math.max(x, y), z)); }
+  }
+  fr.forEach((f, t) => { f.ai = out[t]; });
 }
 
 // ---------- mask processing ----------
-function computeCut() {
-  const { W, H } = S;
+function computeCut(f) {
+  const { W, H } = f;
   const t = mk(W, H), g = t.getContext('2d', { willReadFrequently: true });
-  if (S.smooth > 0) g.filter = 'blur(' + S.smooth + 'px)';
-  g.drawImage(S.mask, 0, 0);
+  if (S.smooth > 0) g.filter = 'blur(' + (S.smooth * Math.max(W, H) / 1600) + 'px)';
+  g.drawImage(f.mask, 0, 0);
   g.filter = 'none';
   const m = g.getImageData(0, 0, W, H).data;
   const c = mk(W, H), cg = c.getContext('2d', { willReadFrequently: true });
-  cg.drawImage(S.src, 0, 0);
-  const id = cg.getImageData(0, 0, W, H), d = id.data;
+  cg.drawImage(f.src, 0, 0);
+  const id = cg.getImageData(0, 0, W, H), d = id.data, N = W * H;
+  // Soft pixels count only near the solid body, which drops faint bits of chair or wall.
+  // Thin strips stuck to the body, like a sofa edge or a cable, are cut off first.
+  let near = null;
+  if (S.specks) {
+    const sc = Math.max(W, H) / 1600, core = new Uint8Array(N);
+    for (let p = 0; p < N; p++) core[p] = m[p * 4 + 3] >= 204 ? 1 : 0;
+    near = dilate(openMap(core, W, H, Math.max(1, Math.round((S.source === 'video' ? 11 : 7) * sc))), W, H, Math.max(1, Math.round(6 * sc)));
+  }
   const s = S.clean / 100, lo = 0.04 + 0.38 * s, hi = Math.min(0.98, 0.5 + 0.35 * s), k = 1 / (hi - lo);
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0, i = 3; y < H; y++) {
-    for (let x = 0; x < W; x++, i += 4) {
-      let v = (m[i] / 255 - lo) * k;
-      v = v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
-      const a = Math.round(v * 255);
-      d[i] = a;
-      if (a > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    }
+  for (let p = 0; p < N; p++) {
+    let v = near && !near[p] ? 0 : (m[p * 4 + 3] / 255 - lo) * k;
+    v = v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+    d[p * 4 + 3] = Math.round(v * 255);
   }
   if (S.specks) removeSpecks(d, W, H);
-  x0 = W; y0 = H; x1 = -1; y1 = -1;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (d[i] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   cg.putImageData(id, 0, 0);
-  S.cut = c;
-  S.bbox = x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  f.cut = c;
+  f.bbox = x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 // Drop small islands that are not joined to the person (leftover bits of background).
 function removeSpecks(d, W, H) {
@@ -408,80 +647,87 @@ function removeSpecks(d, W, H) {
     sizes.push(cnt);
   }
   if (n < 2) return;
-  const big = Math.max(...sizes.slice(1)), min = Math.max(200, big * 0.004);
+  const big = Math.max(...sizes.slice(1)), min = Math.max(200 * N / 1920000, big * 0.004);
   for (let p = 0; p < N; p++) { const l = lab[p]; if (l && sizes[l] < min) d[p * 4 + 3] = 0; }
 }
+// For a clip, or photos of the same size, every frame uses the same crop, so the
+// person moves the way they did in the shots instead of being re-centred each frame.
+function computeUnion() {
+  const fr = S.frames;
+  if (fr.length < 2 || fr.some(f => f.W !== fr[0].W || f.H !== fr[0].H)) { S.union = null; return; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const f of fr) { const b = f.bbox; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
+  S.union = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function recutAll() { for (const f of S.frames) computeCut(f); computeUnion(); drawEdit(); }
 let cutTimer = 0;
-function computeCutSoon() { clearTimeout(cutTimer); cutTimer = setTimeout(() => { computeCut(); drawEdit(); }, 60); }
+function recutSoon() { clearTimeout(cutTimer); cutTimer = setTimeout(recutAll, 80); }
 
 // ---------- edit view ----------
 const ev = $('editView'), eg = ev.getContext('2d');
-let dpr = 1;
+let dpr = 1, hover = null;
 function sizeEdit() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   const r = ev.getBoundingClientRect();
   ev.width = Math.max(1, Math.round(r.width * dpr)); ev.height = Math.max(1, Math.round(r.height * dpr));
 }
 function fitView() {
-  if (!S.src) return;
-  const s = Math.min(ev.width / S.W, ev.height / S.H) * 0.96;
-  S.view = { s, x: (ev.width - S.W * s) / 2, y: (ev.height - S.H * s) / 2 };
+  const f = F(); if (!f) return;
+  const s = Math.min(ev.width / f.W, ev.height / f.H) * 0.96;
+  S.view = { s, x: (ev.width - f.W * s) / 2, y: (ev.height - f.H * s) / 2 };
 }
 const liveC = { c: null };
 function drawEdit(live) {
-  if (!S.src || $('s-edit').hidden) return;
+  const f = F();
+  if (!f || !f.cut || $('s-edit').hidden) return;
   const v = S.view;
   eg.setTransform(1, 0, 0, 1, 0, 0);
   eg.clearRect(0, 0, ev.width, ev.height);
   eg.setTransform(v.s, 0, 0, v.s, v.x, v.y);
   eg.imageSmoothingQuality = 'high';
-  if (S.ghost) { eg.globalAlpha = 0.32; eg.drawImage(S.src, 0, 0); eg.globalAlpha = 1; }
+  if (S.ghost) { eg.globalAlpha = 0.32; eg.drawImage(f.src, 0, 0); eg.globalAlpha = 1; }
   if (live) {
-    if (!liveC.c || liveC.c.width !== S.W || liveC.c.height !== S.H) liveC.c = mk(S.W, S.H);
+    if (!liveC.c || liveC.c.width !== f.W || liveC.c.height !== f.H) liveC.c = mk(f.W, f.H);
     const g = liveC.c.getContext('2d');
-    g.globalCompositeOperation = 'copy'; g.drawImage(S.mask, 0, 0);
-    g.globalCompositeOperation = 'source-in'; g.drawImage(S.src, 0, 0);
+    g.globalCompositeOperation = 'copy'; g.drawImage(f.mask, 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.drawImage(f.src, 0, 0);
     g.globalCompositeOperation = 'source-over';
     eg.drawImage(liveC.c, 0, 0);
-  } else eg.drawImage(S.cut, 0, 0);
+  } else eg.drawImage(f.cut, 0, 0);
   eg.setTransform(1, 0, 0, 1, 0, 0);
   if (hover) {
     eg.beginPath(); eg.arc(hover.x, hover.y, S.brush * dpr, 0, Math.PI * 2);
     eg.lineWidth = 2 * dpr; eg.strokeStyle = S.mode === 'restore' ? '#00c46a' : '#ff3d7f'; eg.stroke();
   }
 }
-let hover = null;
 window.addEventListener('resize', () => { if (!$('s-edit').hidden) { sizeEdit(); fitView(); drawEdit(); } });
+$('frame').addEventListener('input', e => {
+  S.fi = +e.target.value - 1; $('frameO').textContent = (S.fi + 1) + ' of ' + S.frames.length;
+  S.undo = []; S.redo = []; updUndo(); drawEdit();
+});
 
-function snapshot() {
-  const c = mk(S.W, S.H); c.getContext('2d').drawImage(S.mask, 0, 0);
-  S.undo.push(c); if (S.undo.length > 10) S.undo.shift();
-  S.redo = []; updUndo();
-}
+// The brush paints on the frame you're on, or on every frame when that box is ticked.
+const targets = () => (S.allFrames && S.frames.length > 1) ? S.frames : [F()];
+function copyMask(list = targets()) { return list.map(f => { const c = mk(f.W, f.H); c.getContext('2d').drawImage(f.mask, 0, 0); return { f, c }; }); }
+function putMask(snap) { for (const { f, c } of snap) { const g = f.mask.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; } }
+function snapshot() { S.undo.push(copyMask()); if (S.undo.length > (S.frames.length > 1 ? 5 : 10)) S.undo.shift(); S.redo = []; updUndo(); }
 function updUndo() { $('undo').disabled = !S.undo.length; $('redo').disabled = !S.redo.length; }
 function swapMask(from, to) {
   if (!from.length) return;
-  const c = mk(S.W, S.H); c.getContext('2d').drawImage(S.mask, 0, 0); to.push(c);
-  const p = from.pop(), g = S.mask.getContext('2d');
-  g.globalCompositeOperation = 'copy'; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-over';
-  updUndo(); computeCut(); drawEdit();
+  const snap = from.pop();
+  to.push(copyMask(snap.map(x => x.f))); putMask(snap);
+  for (const { f } of snap) computeCut(f);
+  updUndo(); computeUnion(); drawEdit();
 }
 $('undo').addEventListener('click', () => swapMask(S.undo, S.redo));
 $('redo').addEventListener('click', () => swapMask(S.redo, S.undo));
 $('resetMask').addEventListener('click', () => {
-  if (!S.aiMask) return; snapshot();
-  const g = S.mask.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(S.aiMask, 0, 0); g.globalCompositeOperation = 'source-over';
-  computeCut(); drawEdit(); toast('Back to the automatic cut. Undo brings your edits back.');
+  if (!F() || !F().ai) return; snapshot();
+  putMask(targets().map(f => ({ f, c: alphaCanvas(f.ai, f.W, f.H) })));
+  for (const f of targets()) computeCut(f);
+  computeUnion(); drawEdit(); toast('Back to the automatic cut. Undo brings your edits back.');
 });
-$('redoBest').addEventListener('click', () => {
-  S.quality = 'best';
-  document.querySelectorAll('#quality button').forEach(x => x.setAttribute('aria-pressed', x.dataset.q === 'best'));
-  go('photo'); runModel('best');
-});
-document.querySelectorAll('#brushMode button').forEach(b => b.addEventListener('click', () => {
-  S.mode = b.dataset.m;
-  document.querySelectorAll('#brushMode button').forEach(x => x.setAttribute('aria-pressed', x === b));
-}));
+$$('#brushMode button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.m; pressSeg('#brushMode button', b); }));
 $('ghost').addEventListener('click', () => {
   S.ghost = !S.ghost; $('ghost').textContent = S.ghost ? 'Hide photo behind' : 'Show photo behind';
   $('ghost').setAttribute('aria-pressed', S.ghost); drawEdit();
@@ -489,29 +735,31 @@ $('ghost').addEventListener('click', () => {
 $('fitView').addEventListener('click', () => { fitView(); drawEdit(); });
 function bindRange(id, fn, fmt = v => v) {
   const el = $(id), o = $(id + 'O');
-  const f = () => { const v = +el.value; if (o) o.textContent = fmt(v); fn(v); };
-  el.addEventListener('input', f);
-  return f;
+  el.addEventListener('input', () => { const v = +el.value; if (o) o.textContent = fmt(v); fn(v); });
 }
 bindRange('brush', v => { S.brush = v; });
-bindRange('clean', v => { S.clean = v; computeCutSoon(); });
-bindRange('smooth', v => { S.smooth = v; computeCutSoon(); });
-$('specks').addEventListener('change', e => { S.specks = e.target.checked; computeCutSoon(); });
+bindRange('clean', v => { S.clean = v; recutSoon(); });
+bindRange('smooth', v => { S.smooth = v; recutSoon(); });
+$('specks').addEventListener('change', e => { S.specks = e.target.checked; recutSoon(); });
+$('allFrames').addEventListener('change', e => { S.allFrames = e.target.checked; S.undo = []; S.redo = []; updUndo(); });
 
 function stamp(x, y) {
-  const g = S.mask.getContext('2d'), r = S.brush / S.view.s * dpr;
-  const grd = g.createRadialGradient(x, y, r * 0.55, x, y, r);
-  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.globalCompositeOperation = S.mode === 'restore' ? 'source-over' : 'destination-out';
-  g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-  g.globalCompositeOperation = 'source-over';
+  const r = S.brush / S.view.s * dpr;
+  for (const f of targets()) {
+    const g = f.mask.getContext('2d');
+    const grd = g.createRadialGradient(x, y, r * 0.55, x, y, r);
+    grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.globalCompositeOperation = S.mode === 'restore' ? 'source-over' : 'destination-out';
+    g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+  }
 }
 function toImg(cx, cy) { const v = S.view; return { x: (cx - v.x) / v.s, y: (cy - v.y) / v.s }; }
 const ptrs = new Map();
 let stroke = null, pinch = null;
 function evPos(e) { const r = ev.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; }
 ev.addEventListener('pointerdown', e => {
-  if (!S.mask) return;
+  if (!F() || !F().mask) return;
   ev.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, evPos(e));
   if (ptrs.size === 1) {
@@ -519,10 +767,7 @@ ev.addEventListener('pointerdown', e => {
     const p = evPos(e), q = toImg(p.x, p.y);
     stroke = { last: q }; stamp(q.x, q.y); hover = p; drawEdit(true);
   } else if (ptrs.size === 2) {
-    if (stroke) { // second finger: cancel the stroke that just started
-      const p = S.undo.pop(); if (p) { const g = S.mask.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-over'; }
-      updUndo(); stroke = null;
-    }
+    if (stroke) { const p = S.undo.pop(); if (p) putMask(p); updUndo(); stroke = null; }
     const [a, b] = [...ptrs.values()];
     pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, v: { ...S.view } };
     hover = null; drawEdit(true);
@@ -530,7 +775,7 @@ ev.addEventListener('pointerdown', e => {
 });
 ev.addEventListener('pointermove', e => {
   const p = evPos(e);
-  if (!ptrs.has(e.pointerId)) { if (e.pointerType === 'mouse' && S.mask) { hover = p; drawEdit(); } return; }
+  if (!ptrs.has(e.pointerId)) { if (e.pointerType === 'mouse' && F() && F().mask) { hover = p; drawEdit(); } return; }
   ptrs.set(e.pointerId, p);
   if (pinch && ptrs.size >= 2) {
     const [a, b] = [...ptrs.values()];
@@ -553,7 +798,7 @@ function endPtr(e) {
   if (ptrs.size < 2) pinch = null;
   if (ptrs.size === 0) {
     if (e.pointerType !== 'mouse') hover = null;
-    if (stroke) { stroke = null; computeCut(); }
+    if (stroke) { stroke = null; for (const f of targets()) computeCut(f); computeUnion(); }
     drawEdit();
   }
 }
@@ -561,7 +806,7 @@ ev.addEventListener('pointerup', endPtr);
 ev.addEventListener('pointercancel', endPtr);
 ev.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; drawEdit(); } });
 ev.addEventListener('wheel', e => {
-  e.preventDefault(); if (!S.src) return;
+  e.preventDefault(); if (!F()) return;
   const p = evPos(e), v = S.view, s = clamp(v.s * Math.exp(-e.deltaY * 0.0015), 0.1, 30);
   const ix = (p.x - v.x) / v.s, iy = (p.y - v.y) / v.s;
   S.view = { s, x: p.x - ix * s, y: p.y - iy * s }; drawEdit();
@@ -577,11 +822,12 @@ function ensureFonts() {
   }
   return fontsReady;
 }
-function personRect() {
-  const b = S.bbox, pad = 10 + S.outline, avail = SZ - 2 * pad;
+// Where a frame's cut-out lands on the 512 canvas. A clip shares one crop; photos fit one by one.
+function personRect(f) {
+  const b = S.union || f.bbox, pad = 10 + S.outline, avail = SZ - 2 * pad;
   const s = Math.min(avail / b.w, avail / b.h) * S.person.scale;
   const w = b.w * s, h = b.h * s;
-  return { x: (SZ - w) / 2 + S.person.dx, y: (SZ - h) / 2 + S.person.dy, w, h };
+  return { b, x: (SZ - w) / 2 + S.person.dx, y: (SZ - h) / 2 + S.person.dy, w, h };
 }
 function fontStr(t) { return '800 ' + t.size + 'px "' + t.font + '", Impact, sans-serif'; }
 function textBox(g, t) {
@@ -590,24 +836,23 @@ function textBox(g, t) {
   const w = Math.max(10, ...lines.map(l => g.measureText(l).width));
   return { lines, lh, w, h: lh * lines.length };
 }
-function drawSticker(g) {
+function drawSticker(g, f) {
   g.clearRect(0, 0, SZ, SZ);
-  if (!S.cut) return;
-  const r = personRect(), b = S.bbox;
+  if (!f || !f.cut) return;
+  const r = personRect(f), b = r.b;
   const A = mk(SZ, SZ), ag = A.getContext('2d');
   ag.imageSmoothingQuality = 'high';
-  ag.drawImage(S.cut, b.x, b.y, b.w, b.h, r.x, r.y, r.w, r.h);
+  ag.drawImage(f.cut, b.x, b.y, b.w, b.h, r.x, r.y, r.w, r.h);
   if (S.outline > 0) {
     const Sil = mk(SZ, SZ), sg = Sil.getContext('2d');
     sg.drawImage(A, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = S.olColor; sg.fillRect(0, 0, SZ, SZ);
-    const O = mk(SZ, SZ), og = O.getContext('2d');
+    const O = mk(SZ, SZ), og = O.getContext('2d', { willReadFrequently: true });
     const rings = Math.max(1, Math.ceil(S.outline / 3));
     for (let k = 1; k <= rings; k++) {
       const rad = S.outline * k / rings, n = Math.max(12, Math.ceil(2 * Math.PI * rad / 2));
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; og.drawImage(Sil, Math.cos(a) * rad, Math.sin(a) * rad); }
     }
     og.drawImage(Sil, 0, 0);
-    // harden the outline's outer edge a little
     const od = og.getImageData(0, 0, SZ, SZ), dd = od.data;
     for (let i = 3; i < dd.length; i += 4) { const v = dd[i]; dd[i] = v < 40 ? 0 : v > 150 ? 255 : Math.round((v - 40) / 110 * 255); }
     og.putImageData(od, 0, 0);
@@ -628,9 +873,16 @@ function drawSticker(g) {
     g.restore();
   }
 }
+// The order frames play in: a clip runs forward; photos can go back and forth.
+function order() {
+  const n = S.frames.length, o = [...Array(n).keys()];
+  if (S.source === 'photos' && S.bounce && n > 2) for (let i = n - 2; i > 0; i--) o.push(i);
+  return o;
+}
 let rq = 0;
 function renderSticker() { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => {
-  drawSticker(pg);
+  const o = order(), f = S.frames[o[S.pi % o.length]] || F();
+  drawSticker(pg, f);
   const t = S.texts.find(x => x.id === S.sel);
   if (t && t.text.trim()) {
     const bx = textBox(pg, t);
@@ -639,14 +891,23 @@ function renderSticker() { cancelAnimationFrame(rq); rq = requestAnimationFrame(
     pg.strokeRect(-bx.w / 2 - 10, -bx.h / 2 - 8, bx.w + 20, bx.h + 16); pg.restore();
   }
 }); }
+let animT = 0;
+function stopAnim() { clearTimeout(animT); animT = 0; }
+function startAnim() {
+  stopAnim();
+  if (!isGif() || !S.playing || $('s-style').hidden) return;
+  const tick = () => { S.pi = (S.pi + 1) % order().length; renderSticker(); animT = setTimeout(tick, S.speed); };
+  animT = setTimeout(tick, S.speed);
+}
+$('play').addEventListener('click', () => { S.playing = !S.playing; $('play').textContent = S.playing ? 'Pause' : 'Play'; S.playing ? startAnim() : stopAnim(); });
+bindRange('speed', v => { S.speed = v; }, v => v + ' ms');
+$('bounce').addEventListener('change', e => { S.bounce = e.target.checked; S.pi = 0; });
 
 // style controls
 bindRange('size', v => { S.person.scale = v / 100; renderSticker(); }, v => v + '%');
 bindRange('outline', v => { S.outline = v; renderSticker(); });
-document.querySelectorAll('#olColors .sw').forEach(b => b.addEventListener('click', () => {
-  S.olColor = b.dataset.c; document.querySelectorAll('#olColors .sw').forEach(x => x.setAttribute('aria-pressed', x === b)); renderSticker();
-}));
-$('olCustom').addEventListener('input', e => { S.olColor = e.target.value; document.querySelectorAll('#olColors .sw').forEach(x => x.setAttribute('aria-pressed', false)); renderSticker(); });
+$$('#olColors .sw').forEach(b => b.addEventListener('click', () => { S.olColor = b.dataset.c; pressSeg('#olColors .sw', b); renderSticker(); }));
+$('olCustom').addEventListener('input', e => { S.olColor = e.target.value; $$('#olColors .sw').forEach(x => x.setAttribute('aria-pressed', false)); renderSticker(); });
 $('shadow').addEventListener('change', e => { S.shadow = e.target.checked; renderSticker(); });
 
 // texts
@@ -696,7 +957,7 @@ function hitText(p) {
   return null;
 }
 pc.addEventListener('pointerdown', e => {
-  if (!S.cut) return;
+  if (!F() || !F().cut) return;
   pc.setPointerCapture(e.pointerId);
   const p = prevPos(e); pp.set(e.pointerId, p);
   if (pp.size === 1) {
@@ -728,12 +989,18 @@ pc.addEventListener('pointermove', e => {
 function endPrev(e) { pp.delete(e.pointerId); if (pp.size < 2) ppinch = null; if (!pp.size) drag = null; }
 pc.addEventListener('pointerup', endPrev); pc.addEventListener('pointercancel', endPrev);
 
-// ---------- export ----------
+// ---------- export: still sticker ----------
 function toBlob(c, type, q) { return new Promise(r => c.toBlob(r, type, q)); }
+function showSave(gif) {
+  $('stickerSave').hidden = gif; $('gifSave').hidden = !gif;
+  $('saveTitle').textContent = gif ? 'Save your GIF' : 'Save your sticker';
+  $('final').alt = gif ? 'Your finished GIF' : 'Your finished sticker';
+}
 async function exportSticker() {
-  if (!S.cut) return;
+  showSave(false);
+  if (!F() || !F().cut) return;
   await ensureFonts();
-  const c = mk(SZ, SZ), g = c.getContext('2d'); drawSticker(g);
+  const c = mk(SZ, SZ), g = c.getContext('2d'); drawSticker(g, F());
   let blob = null;
   for (const q of [0.92, 0.85, 0.75, 0.65, 0.55, 0.45]) {
     blob = await toBlob(c, 'image/webp', q);
@@ -750,6 +1017,122 @@ async function exportSticker() {
     : 'This browser can\'t make WebP files, so save the PNG and let your sticker app convert it.';
 }
 function blobUrl(b) { return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
+
+// ---------- export: GIF and animated sticker ----------
+let gifLib = null;
+function loadGifLib() {
+  if (window.gifenc) return Promise.resolve(window.gifenc);
+  if (!gifLib) gifLib = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = BASE + 'lib/gifenc.js';
+    s.onload = () => window.gifenc ? res(window.gifenc) : rej(new Error('GIF encoder missing'));
+    s.onerror = () => { gifLib = null; rej(new Error('could not load the GIF encoder')); };
+    document.head.appendChild(s);
+  });
+  return gifLib;
+}
+function renderFrames() {
+  const o = order(), out = [];
+  for (const i of o) { const c = mk(SZ, SZ); drawSticker(c.getContext('2d'), S.frames[i]); out.push(c); }
+  return out;
+}
+let finalUrl = null;
+async function exportGif() {
+  showSave(true);
+  if (!S.frames.length || !F().cut) return;
+  $('finalInfo').textContent = 'Making the GIF…';
+  $('saveGif').disabled = $('saveAnim').disabled = true;
+  try {
+    await ensureFonts();
+    const { GIFEncoder, quantize, applyPalette } = await loadGifLib();
+    const frames = renderFrames(), see = S.gifBg === 'none';
+    const rgba = frames.map(c => {
+      const g = c.getContext('2d', { willReadFrequently: true });
+      if (!see) { const t = mk(SZ, SZ), tg = t.getContext('2d'); tg.fillStyle = S.gifBg === 'black' ? '#000' : '#fff'; tg.fillRect(0, 0, SZ, SZ); tg.drawImage(c, 0, 0); return tg.getImageData(0, 0, SZ, SZ).data; }
+      const d = g.getImageData(0, 0, SZ, SZ).data;
+      // GIF pixels are fully see-through or fully solid.
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; } else d[i + 3] = 255; }
+      return d;
+    });
+    // One shared palette for all frames, so colours don't shimmer.
+    const step = Math.max(1, Math.round(rgba.length / 6)), parts = [];
+    for (let i = 0; i < rgba.length; i += step) parts.push(rgba[i]);
+    const sample = new Uint8ClampedArray(parts.length * SZ * SZ * 4);
+    parts.forEach((p, i) => sample.set(p, i * SZ * SZ * 4));
+    const fmt = see ? 'rgba4444' : 'rgb565';
+    const palette = see ? quantize(sample, 256, { format: fmt, oneBitAlpha: true, clearAlpha: true, clearAlphaColor: 0 }) : quantize(sample, 256, { format: fmt });
+    let tIndex = see ? palette.findIndex(c => c[3] === 0) : -1;
+    if (see && tIndex < 0) { palette[palette.length - 1] = [0, 0, 0, 0]; tIndex = palette.length - 1; }
+    const gif = GIFEncoder();
+    rgba.forEach((d, i) => {
+      const idx = applyPalette(d, palette, fmt);
+      if (see) for (let p = 0; p < idx.length; p++) if (d[p * 4 + 3] === 0) idx[p] = tIndex;
+      const opts = { delay: S.speed, repeat: 0 };
+      if (i === 0) opts.palette = palette;
+      if (see) { opts.transparent = true; opts.transparentIndex = tIndex; opts.dispose = 2; }
+      gif.writeFrame(idx, SZ, SZ, opts);
+    });
+    gif.finish();
+    S.gifBlob = new Blob([gif.bytes()], { type: 'image/gif' });
+    if (finalUrl) URL.revokeObjectURL(finalUrl);
+    finalUrl = URL.createObjectURL(S.gifBlob);
+    $('final').src = finalUrl;
+    S.animBlob = await animatedWebp(frames, S.speed);
+    const gk = Math.round(S.gifBlob.size / 1024);
+    let info = frames.length + ' frames, ' + (frames.length * S.speed / 1000).toFixed(1) + ' s loop. GIF: ' + gk + ' KB.';
+    if (S.animBlob) {
+      const ak = Math.round(S.animBlob.size / 1024);
+      info += ' Animated sticker: ' + ak + ' KB' + (S.animBlob.size <= 500 * 1024 ? ', within WhatsApp\'s 500 KB limit.' : ', over WhatsApp\'s 500 KB limit, so try fewer frames.');
+    } else info += ' This browser can\'t make WebP files, so the animated sticker isn\'t available here.';
+    $('finalInfo').textContent = info;
+    $('saveGif').disabled = false; $('saveAnim').disabled = !S.animBlob;
+  } catch (e) {
+    $('finalInfo').textContent = 'Could not make the GIF: ' + (e.message || e);
+  }
+}
+$$('#gifBg button').forEach(b => b.addEventListener('click', () => { S.gifBg = b.dataset.bg; pressSeg('#gifBg button', b); exportGif(); }));
+// Animated WebP: encode each frame as a still WebP, then wrap them in one animated file.
+async function webpChunks(c, q) {
+  const blob = await toBlob(c, 'image/webp', q);
+  if (!blob || blob.type !== 'image/webp') return null;
+  const b = new Uint8Array(await blob.arrayBuffer()), out = [];
+  for (let p = 12; p + 8 <= b.length;) {
+    const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
+    const sz = (b[p + 4] | b[p + 5] << 8 | b[p + 6] << 16 | b[p + 7] << 24) >>> 0, end = p + 8 + sz + (sz & 1);
+    if (id === 'ALPH' || id === 'VP8 ' || id === 'VP8L') out.push(b.subarray(p, end));
+    p = end;
+  }
+  return out;
+}
+function u24(v) { return [v & 255, v >> 8 & 255, v >> 16 & 255]; }
+function u32(v) { return [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255]; }
+function chunk(id, data) {
+  const pad = data.length & 1, out = new Uint8Array(8 + data.length + pad);
+  for (let i = 0; i < 4; i++) out[i] = id.charCodeAt(i);
+  out.set(u32(data.length), 4); out.set(data, 8); return out;
+}
+function concat(parts) { let n = 0; for (const p of parts) n += p.length; const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o; }
+async function animatedWebp(frames, ms) {
+  const dur = Math.max(8, Math.round(ms));
+  let best = null;
+  for (const q of [0.8, 0.7, 0.6, 0.5, 0.4, 0.3]) {
+    const anmf = [];
+    for (const c of frames) {
+      const ch = await webpChunks(c, q);
+      if (!ch || !ch.length) return null;
+      const head = new Uint8Array([...u24(0), ...u24(0), ...u24(SZ - 1), ...u24(SZ - 1), ...u24(dur), 0x03]);
+      anmf.push(chunk('ANMF', concat([head, ...ch])));
+    }
+    const vp8x = chunk('VP8X', new Uint8Array([0x12, 0, 0, 0, ...u24(SZ - 1), ...u24(SZ - 1)]));
+    const anim = chunk('ANIM', new Uint8Array([0, 0, 0, 0, 0, 0]));
+    const body = concat([new Uint8Array([87, 69, 66, 80]), vp8x, anim, ...anmf]);
+    const file = concat([new Uint8Array([82, 73, 70, 70, ...u32(body.length)]), body]);
+    best = new Blob([file], { type: 'image/webp' });
+    if (file.length <= 500 * 1024) break;
+  }
+  return best;
+}
+
+// ---------- saving ----------
 let dlApi = null, dlTried = false;
 async function getDl() {
   if (dlTried) return dlApi;
@@ -782,6 +1165,8 @@ async function saveFile(blob, name) {
 }
 $('saveWebp').addEventListener('click', () => saveFile(S.lastBlob, 'sticker-' + stamp8() + '.webp'));
 $('savePng').addEventListener('click', () => saveFile(S.lastPng, 'sticker-' + stamp8() + '.png'));
+$('saveGif').addEventListener('click', () => saveFile(S.gifBlob, 'sticker-' + stamp8() + '.gif'));
+$('saveAnim').addEventListener('click', () => saveFile(S.animBlob, 'animated-sticker-' + stamp8() + '.webp'));
 $('copyImg').addEventListener('click', async () => {
   try {
     if (!S.lastPng || !window.ClipboardItem) throw 0;
@@ -789,7 +1174,6 @@ $('copyImg').addEventListener('click', async () => {
     toast('Copied. Paste it into a chat on WhatsApp Web or desktop.');
   } catch (e) { toast('Copying pictures isn\'t allowed here. Use Save instead.'); }
 });
-$('another').addEventListener('click', () => go('photo'));
 
 // ---------- my stickers (this browser only) ----------
 const KEY = 'stickersmash.v1';

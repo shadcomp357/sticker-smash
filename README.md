@@ -1,6 +1,6 @@
 # Sticker smash
 
-Turn a photo of yourself into a WhatsApp-ready sticker, right in your phone's browser.
+Turn a photo or a short clip of yourself into a WhatsApp-ready sticker or GIF, right in your phone's browser.
 
 Sticker smash cuts the person out of a photo with an AI model that runs on your device, lets you fix the edges by hand, adds a sticker-style outline and text, and saves a 512×512 transparent image sized for WhatsApp stickers.
 
@@ -14,10 +14,10 @@ It is built to fix the common problems with automatic sticker makers, such as ra
 
 | Step | What you can do |
 | --- | --- |
-| **1. Photo** | Take a photo or pick one from your gallery. Choose **Best** (88 MB model, cleanest edges) or **Fast** (44 MB, for older phones). The model downloads once and is then remembered. |
-| **2. Edges** | **Restore** brush paints back anything the AI missed, like fingers or hair. **Erase** brush removes leftovers, like a chair. Pinch to zoom, undo and redo. Sliders to clean and smooth edges, and an automatic clean-up of loose specks. |
-| **3. Style** | Outline width and colour (white, black, yellow or any colour), optional soft shadow. Drag and pinch to move and resize yourself. Add several text lines with a choice of fonts (including Hindi and Kannada), size, edge colour and tilt. |
-| **4. Save** | Save a **WebP** sticker (512×512, kept under WhatsApp's 100 KB limit) or a **PNG**. Keep stickers in a "My stickers" tray on your phone so you can build a pack. |
+| **1. Photo** | Choose **Sticker** (one photo) or **GIF** (2 to 6 photos of the same pose, or a video clip). For a clip, pick where to start, how long (1 to 3 seconds) and how smooth (4 to 10 frames a second). Two models run on the phone: a person model that keeps the whole body, clothes included, and an edge model for fingers and hair (**Best** 88 MB or **Fast** 44 MB). They download once and are then remembered. |
+| **2. Edges** | **Restore** brush paints back anything the AI missed, like fingers or hair. **Erase** brush removes leftovers, like a chair. Pinch to zoom, undo and redo. Sliders to clean and smooth edges, and an automatic clean-up of leftover background bits. For a GIF, step through the frames, and tick **Paint on every frame at once** to erase a background bit from the whole clip in one stroke. |
+| **3. Style** | Outline width and colour (white, black, yellow or any colour), optional soft shadow. Drag and pinch to move and resize yourself. Add several text lines with a choice of fonts (including Hindi and Kannada), size, edge colour and tilt. A GIF plays live here, with frame time and back-and-forth controls. |
+| **4. Save** | Sticker: save a **WebP** (512×512, kept under WhatsApp's 100 KB limit) or a **PNG**, and keep stickers in a "My stickers" tray to build a pack. GIF: save a looping **GIF** (white, black or see-through background) and an **animated WebP sticker** (512×512, kept under WhatsApp's 500 KB limit). |
 
 ## Open it
 
@@ -87,6 +87,10 @@ Things to know on iPhone:
 3. Create a new pack in that app and import your saved stickers.
 4. Tap **Add to WhatsApp**.
 
+**GIFs:** save the GIF and attach it from your gallery or files. WhatsApp can show the see-through parts of a GIF as a solid colour, so the White or Black background is the safe choice.
+
+**Animated stickers:** save the animated sticker (WebP). WhatsApp's sticker rules (from WhatsApp's own sticker sample project on GitHub): 512×512 WebP, up to 500 KB, up to 10 seconds, at least 3 stickers per pack, and a pack is either all still or all animated. Import them into a sticker pack app the same way.
+
 ## Privacy and security
 
 - **Photos stay on the device.** The cut-out runs in the browser. Nothing is uploaded, and there is no server, account, cookie or tracking.
@@ -116,21 +120,26 @@ For free, cookie-free counts, use a privacy-friendly service such as GoatCounter
 | `worker.js` | The cut-out engine. Runs as a Web Worker started from a Blob URL, or on the page itself as a fallback |
 | `ort/` | onnxruntime-web 1.17.3 (WASM, single thread) |
 | `fonts/`, `fonts.css` | Self-hosted fonts (Fontsource builds, OFL-1.1 and Apache-2.0) |
-| `models/` | ISNet background-removal model in 22 MB pieces. `best-*` is fp16 (88 MB), `fast-*` is int8 (44 MB) |
+| `models/` | `person-*`: MODNet portrait model (26 MB), keeps the whole person, clothes included. `best-*` / `fast-*`: ISNet edge model, fp16 (88 MB) or int8 (44 MB) |
+| `lib/gifenc.js` | gifenc 1.0.3 GIF encoder, wrapped as a plain script |
 
 1. The photo is drawn to a canvas, capped at 1600 px on its longest side.
-2. A 1024×1024 copy becomes a CHW `Float32Array` normalised as `(value - 128) / 256`.
-3. The worker runs the ONNX model and returns a 0–1 mask, used as the image's alpha channel. The model is cached in IndexedDB after the first download.
-4. The Restore and Erase brushes paint the mask (`source-over` and `destination-out`). When you lift your finger, the mask is optionally blurred, passed through a smoothstep curve (Clean edges slider), and small loose islands are removed with a flood fill.
-5. The sticker is cropped to the cut-out and fitted to 512×512. The outline is made by stamping a solid silhouette around rings (a dilation). Text is drawn with `strokeText` and `fillText`.
-6. Export lowers WebP quality step by step until the file is under 100 KB.
+2. MODNet gets a copy whose short side is 512 px (sides rounded to multiples of 32), normalised to −1…1. ISNet gets a 1024×1024 copy normalised as `(value - 128) / 256`.
+3. The worker runs each ONNX model and returns a 0–1 mask. The final mask keeps MODNet's whole person and adds ISNet's detail only within about 60 px of MODNet's solid body, so fingers and hair stay sharp while chairs and walls far from the person are ignored. Models are cached in IndexedDB after the first download and checked against a SHA-256 each time.
+4. Clean-up: soft pixels count only near the solid body (after cutting off strips thinner than about 14 px), and small loose islands are removed with a flood fill.
+5. GIFs: clips with more than 4 frames use MODNet only, to stay quick. Each pixel's mask is the median of the frames before, at and after it, so edges don't flicker. Frames of the same size share one crop, so the movement stays natural.
+6. The Restore and Erase brushes paint the mask (`source-over` and `destination-out`). When you lift your finger, the mask is optionally blurred, passed through a smoothstep curve (Clean edges slider), and small loose islands are removed with a flood fill.
+7. The sticker is cropped to the cut-out and fitted to 512×512. The outline is made by stamping a solid silhouette around rings (a dilation). Text is drawn with `strokeText` and `fillText`.
+8. Export lowers WebP quality step by step until the file is under 100 KB. A GIF uses one 256-colour palette for all frames, so colours don't shimmer. The animated WebP is built by encoding each frame as a still WebP and joining the frames into one animated file (VP8X, ANIM and ANMF chunks), lowering quality until it fits in 500 KB.
 
 ## Testing status
 
-Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off. Not yet tested on a real Android phone or iPhone. The privacy fixes (self-hosted fonts, CSP, model hash check, storage validation) were tested in headless Chromium, including inside a sandboxed frame.
+Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off, and on a selfie with a dark shirt in front of a dark chair, where the shirt is now kept. GIFs were tested from 3 photos and from short clips, frame by frame, and the animated WebP was checked to decode with 512×512 frames and the right timing. A real phone opened the page and finished a cut-out on Dec 27, 2026. Not yet tested on a real Android phone or iPhone. The privacy fixes (self-hosted fonts, CSP, model hash check, storage validation) were tested in headless Chromium, including inside a sandboxed frame.
 
 ## Licences
 
-- `models/` comes from `@imgly/background-removal-data` 1.4.5, licensed under the GNU AGPL v3 (`licenses/imgly-background-removal-data-AGPL-3.0.md`). If you host this publicly, keep this source available.
+- `models/best-*` and `models/fast-*` come from `@imgly/background-removal-data` 1.4.5, licensed under the GNU AGPL v3 (`licenses/imgly-background-removal-data-AGPL-3.0.md`). If you host this publicly, keep this source available.
+- `models/person-*` is MODNet, Apache 2.0 (`licenses/modnet-Apache-2.0.txt`).
 - `ort/` is onnxruntime-web, MIT licensed (`licenses/onnxruntime-web-MIT.txt`).
+- `lib/gifenc.js` is gifenc by Matt DesLauriers, MIT licensed (`licenses/gifenc-MIT.md`).
 - `fonts/` are from Fontsource: Inter, Poppins, Anton, Bangers, Baloo 2 and Baloo Tamma 2 under the SIL Open Font License 1.1, and Luckiest Guy under Apache 2.0.

@@ -1,0 +1,7 @@
+models/person-0.bin and models/person-1.bin together form MODNet (portrait matting),
+by Zhanghan Ke and others (https://github.com/ZHKKKe/MODNet), exported to ONNX.
+MODNet is licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+The ONNX file was taken from the npm package @rmbg/model-modnet 0.0.1.
+SHA-256 of the joined file: 07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9
