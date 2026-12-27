@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lqUUZyCUdlmsgzuExnvSBt7IEaLC0T2PIMaAqCigz4U=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3ucxtgOpJptl6UXCxMGDffRmcxtFOT/yUa+v1TvaK7w=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sticker smash</title>
@@ -585,8 +585,9 @@ async function startFrames(canvases) {
   go('edit');
 }
 // Keep the cut-out steady from frame to frame. Where a pixel's colour hardly changes
-// over the clip (background, a still shoulder), its mask is the middle value over all
-// frames, so a part that's there in most frames doesn't drop out of a few. Where the
+// over the clip (background, a still shoulder), it gets one value for every frame:
+// kept if the person model saw it in at least about 4 frames out of 10, so a part of
+// the body that the model only catches some of the time stays in all of them. Where the
 // colour changes (a moving head), it uses only the frames just before and after, so
 // real movement isn't smeared.
 function smoothOverTime() {
@@ -597,12 +598,12 @@ function smoothOverTime() {
     const d = f.src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
     for (let p = 0; p < N; p++) { const y = (d[p * 4] * 77 + d[p * 4 + 1] * 150 + d[p * 4 + 2] * 29) >> 8; if (y < lo[p]) lo[p] = y; if (y > hi[p]) hi[p] = y; }
   }
-  const out = fr.map(() => new Uint8Array(N)), buf = new Uint8Array(n), mid = n >> 1;
+  const out = fr.map(() => new Uint8Array(N)), buf = new Uint8Array(n), pick = Math.min(n - 1, Math.round(0.6 * (n - 1)));
   for (let p = 0; p < N; p++) {
     if (hi[p] - lo[p] < 30) {
       for (let t = 0; t < n; t++) buf[t] = fr[t].ai[p];
       buf.sort();
-      const m = n & 1 ? buf[mid] : (buf[mid - 1] + buf[mid] + 1) >> 1;
+      const m = buf[pick];
       for (let t = 0; t < n; t++) out[t][p] = m;
     } else {
       for (let t = 0; t < n; t++) {
