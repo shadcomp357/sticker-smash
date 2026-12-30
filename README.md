@@ -95,20 +95,24 @@ Things to know on iPhone:
 
 ## Privacy and security
 
-- **Photos stay on the device.** The cut-out runs in the browser. Nothing is uploaded, and there is no server, account, cookie or tracking.
+- **Photos stay on the device.** The cut-out runs in the browser. No photo, clip or sticker is uploaded, and there is no account or cookie. The public site counts visits, and nothing you make or press (see [Visitor counts](#visitor-counts)).
 - **Keep in my stickers** stores finished stickers as small images in the browser's local storage, on that device only. Anyone using the same browser can see them, and other pages served from the same address (`<user>.github.io`) can read that storage too, so don't host untrusted pages under the same GitHub account. **Remove all kept stickers** deletes them, and so does clearing the site's data.
 - **Emojis** use the phone's own emoji font, so nothing is downloaded for them.
-- **Fonts are self-hosted** in `fonts/`, so opening the page sends no requests to Google or any other third party.
+- **Fonts are self-hosted** in `fonts/`, so they send no requests to Google. The only other service the page contacts is GoatCounter, for the visit count.
 - **Model integrity:** after download, and each time it loads from the cache, the model is checked against a known SHA-256 before it runs. The check needs Web Crypto, which browsers only offer on https or localhost.
-- **Content Security Policy:** `index.html` carries a strict CSP. The page can only load its own files, it has no inline scripts, and it can only start workers from its own files or Blob URLs.
+- **Content Security Policy:** `index.html` carries a strict CSP. Besides its own files, the page can only load one exact version of the GoatCounter script, which the browser refuses if its contents have changed, and it can only send data to its own address and to the GoatCounter count address. It has no inline scripts, and it can only start workers from its own files or Blob URLs.
 - **Stored data is validated:** the sticker tray only shows base64 WebP or PNG data images, so tampered storage can't load outside URLs.
 - **Not covered:** GitHub Pages can't send security headers such as `frame-ancestors`, so another site could embed the page in a frame. GitHub itself keeps standard server logs for Pages visits.
 
 ## Visitor counts
 
-GitHub has no visitor analytics for Pages sites. Insights → Traffic in the repository only counts visits to the repository on github.com, for the last 14 days.
+The public site counts visits with [GoatCounter](https://www.goatcounter.com/), a free counter that sets no cookies. The owner sees the numbers after signing in at https://shadcomp753.goatcounter.com.
 
-For free, cookie-free counts, use a privacy-friendly service such as GoatCounter or Cloudflare Web Analytics. Each gives you a small script tag, and the CSP in `index.html` then has to allow that service's script and request hosts.
+- **What GoatCounter gets:** each time the page opens, the page's address and title, the page the visitor came from, and their screen size. As with any web request it also sees the browser, system, language and IP address. GoatCounter says it uses the IP address to work out a rough location and does not store it.
+- **What it never gets:** photos, clips, stickers, the words on them, or which buttons were pressed.
+- **If it is blocked,** as by an ad blocker, the page works the same and that visit is not counted.
+- **Leave out your own visits:** in each browser you use, open the site with `#toggle-goatcounter` at the end of the address. A message says that tracking is now disabled in that browser. Opening that address again turns it back on.
+- **Running your own copy?** Remove the `data-goatcounter` script tag at the end of `index.html`, or put your own GoatCounter address there and in the CSP at the top. Visits on `localhost` are not counted.
 
 ## Stop serving
 
