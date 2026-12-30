@@ -127,6 +127,7 @@ The public site counts visits with [GoatCounter](https://www.goatcounter.com/), 
 | `home.js` | The front page's cartoon and sticker sheet |
 | `app.js` | The sticker tool and canvas work: brushes, edge clean-up, outline, text, emoji, export |
 | `lang.js` | All the words shown on the page, kept in one place |
+| `share-card.png` | The picture chat and social apps show when someone shares the link. The words beside it, and the title and description for search results, are at the top of `index.html` |
 | `worker.js` | The cut-out engine. Runs as a Web Worker started from a Blob URL, or on the page itself as a fallback |
 | `ort/` | onnxruntime-web 1.17.3 (WASM, single thread) |
 | `fonts/`, `fonts.css` | Self-hosted fonts (Fontsource builds, OFL-1.1 and Apache-2.0) |

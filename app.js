@@ -1220,7 +1220,6 @@ drawTray();
 
 // ---------- words on the page ----------
 function applyWords() {
-  document.title = T('title');
   $$('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
   $$('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
   $$('[data-i18n-ph]').forEach(el => el.setAttribute('placeholder', T(el.dataset.i18nPh)));
