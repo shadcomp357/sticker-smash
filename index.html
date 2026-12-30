@@ -2,1345 +2,235 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WDf4CefF2jpThP9q5so9HlV8TpnW+twOz03iU854aSw=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sticker smash</title>
-<meta name="claude:search" content="A sticker and GIF maker that cuts a person out of a photo or a short video clip in the browser, keeping clothes and fingers, with a zoomable brush to fix edges. It adds a white outline and bold text, then exports a 512 by 512 WebP sticker for WhatsApp, a looping GIF, or an animated WebP sticker. Works like a background remover and meme sticker editor in one bright yellow page.">
-<link rel="stylesheet" href="fonts.css">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#16121f);--ink:light-dark(#1b1724,#f6f1ff);--soft:light-dark(#6a6275,#b3a9c4);--card:light-dark(#ffffff,#221c2e);--line:light-dark(#e8e0cf,#3a3148);--sun:#ffd23f;--hot:#ff3d7f;--deep:#1b1724}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--sun);color:var(--deep);padding:18px 16px 14px}
-header .in,main{max-width:760px;margin:0 auto}
-h1{font:400 clamp(34px,8vw,48px)/1.05 "Luckiest Guy",Impact,sans-serif;margin:0;letter-spacing:.5px}
-header p{margin:6px 0 0;font-size:15px}
-nav{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
-nav button{flex:1 1 0;min-height:44px;border:2px solid var(--deep);background:transparent;color:var(--deep);border-radius:999px;font:600 14px Inter,sans-serif;padding:0 8px;cursor:pointer;white-space:nowrap}
-nav button[aria-current=true]{background:var(--deep);color:var(--sun)}
-nav button:disabled{opacity:.4;cursor:default}
-main{padding:16px}
-section[hidden]{display:none}
-h2{font:800 22px/1.2 Inter,sans-serif;margin:4px 0 10px}
-.muted{color:var(--soft);font-size:14px}
-.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:46vh;border:3px dashed var(--line);border-radius:22px;background:var(--card);text-align:center;padding:24px;cursor:pointer}
-.drop.over{border-color:var(--hot)}
-.drop svg{width:96px;height:96px}
-.drop b{font:400 28px/1.1 "Luckiest Guy",sans-serif}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 15px Inter,sans-serif;cursor:pointer}
-.btn.main{background:var(--hot);border-color:var(--hot);color:#fff}
-.btn.on{background:var(--ink);color:var(--bg)}
-.btn:disabled{opacity:.45;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--hot);outline-offset:2px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.row>.btn{flex:1 1 auto}
-.seg{display:flex;border:2px solid var(--ink);border-radius:14px;overflow:hidden}
-.seg button{flex:1;min-height:44px;border:0;background:var(--card);color:var(--ink);font:700 14px Inter,sans-serif;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.ctl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
-.ctl output{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;height:32px;accent-color:var(--hot)}
-.checker{background-color:#fff;background-image:linear-gradient(45deg,#d9d9d9 25%,transparent 25%),linear-gradient(-45deg,#d9d9d9 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d9d9d9 75%),linear-gradient(-45deg,transparent 75%,#d9d9d9 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
-#editView{width:100%;height:min(62vh,560px);display:block;border-radius:18px;touch-action:none;border:2px solid var(--line)}
-#prev{width:100%;max-width:440px;aspect-ratio:1;display:block;margin:0 auto;border-radius:18px;touch-action:none;border:2px solid var(--line)}
-.bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden;margin:10px 0 4px}
-.bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .2s}
-.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;margin:14px 0}
-.swatches{display:flex;gap:8px;flex-wrap:wrap}
-.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
-.sw[aria-pressed=true]{border-color:var(--hot)}
-input[type=color]{width:44px;height:44px;border:2px solid var(--line);border-radius:12px;padding:2px;background:var(--card)}
-textarea,select{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-textarea{min-height:64px;resize:vertical}
-.texts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.texts button{min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font:600 14px Inter,sans-serif;cursor:pointer;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.texts button[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
-#final{width:min(100%,320px);aspect-ratio:1;display:block;margin:0 auto;border-radius:18px;border:2px solid var(--line)}
-.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
-.tray figure{margin:0;position:relative}
-.tray img{width:100%;aspect-ratio:1;border-radius:12px;border:2px solid var(--line);display:block}
-.tray .x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:var(--deep);color:#fff;font:700 14px Inter;cursor:pointer}
-.tray .s{width:100%;margin-top:4px;min-height:36px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 13px Inter;cursor:pointer}
-.note{border-left:5px solid var(--sun);padding:8px 12px;margin:12px 0;background:var(--card);border-radius:0 12px 12px 0;font-size:15px}
-.note ol{margin:6px 0 0;padding-left:20px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;max-width:min(92vw,520px);box-shadow:0 6px 24px #0006;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
-#toast.show{opacity:1}
-.err{color:var(--hot);font-weight:600}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-video{display:block}
-header .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-[hidden]{display:none!important}
-.emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin:10px 0 4px}
-.emojis button{height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font:26px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;cursor:pointer;padding:0}
-.emojis button:active{transform:scale(.92)}
-#emojiIn{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:16px Inter,system-ui,sans-serif}
-
-</style>
+<meta name="claude:search" content="A sticker and GIF maker that cuts a person out of a photo or a short video clip in the browser, keeping clothes and fingers. The front page plays a cartoon how-to film of a photo being cut, peeled off and sent. The tool has a zoomable brush for edges, an outline, words and emoji, and saves a 512 by 512 WebP sticker for WhatsApp, a looping GIF or an animated sticker. Works like a background remover and meme sticker editor on a sky blue page.">
+<meta name="theme-color" content="#49c2ff">
+<link rel="stylesheet" href="fonts.css?v=peel1">
+<link rel="stylesheet" href="style.css?v=peel1">
 </head>
 <body>
-<header><div class="in">
-  <h1 data-i18n="title">Sticker smash</h1>
-  <p data-i18n="tagline">Cut yourself out of a photo or a short clip, fix the edges, add an outline, text and emoji, and save a WhatsApp-ready sticker or GIF.</p>
-  <nav id="steps">
-    <button data-step="photo" aria-current="true" data-i18n="stepPhoto">1 Photo</button>
-    <button data-step="edit" disabled data-i18n="stepEdges">2 Edges</button>
-    <button data-step="style" disabled data-i18n="stepStyle">3 Style</button>
-    <button data-step="save" disabled data-i18n="stepSave">4 Save</button>
-  </nav>
-</div></header>
 
-<main>
-<section id="s-photo">
-  <div class="seg" id="kind" style="margin-bottom:12px">
-    <button data-k="sticker" aria-pressed="true" data-i18n="kindSticker">Sticker · 1 photo</button>
-    <button data-k="gif" aria-pressed="false" data-i18n="kindGif">GIF · photos or clip</button>
-  </div>
-  <label class="drop" id="drop" for="file">
-    <svg viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="20" width="80" height="62" rx="14" fill="#ffd23f" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="51" r="17" fill="#fff" stroke="currentColor" stroke-width="4"/><circle cx="48" cy="51" r="8" fill="#ff3d7f"/><rect x="30" y="11" width="22" height="12" rx="4" fill="currentColor"/></svg>
-    <b id="dropTitle">Pick a photo</b>
-    <span class="muted" id="dropHint">Take a new one or choose from your gallery. Faces and hand gestures work best when the whole hand is in the frame.</span>
-    <input id="file" type="file" accept="image/*" hidden>
-  </label>
-  <div class="card" id="clipCard" hidden>
-    <strong data-i18n="clipTitle">Your clip</strong>
-    <video id="clip" muted playsinline preload="auto" style="width:100%;max-height:46vh;border-radius:14px;margin-top:8px;background:#000"></video>
-    <div class="ctl"><label for="clipStart" data-i18n="clipStart">Start at</label><input id="clipStart" type="range" min="0" max="0" step="0.1" value="0"><output id="clipStartO">0.0 s</output></div>
-    <div class="ctl"><label for="clipLen" data-i18n="clipLen">Length</label><input id="clipLen" type="range" min="1" max="3" step="0.5" value="2"><output id="clipLenO">2 s</output></div>
-    <div class="ctl"><label for="clipFps" data-i18n="clipFps">Smoothness</label><input id="clipFps" type="range" min="4" max="10" step="1" value="6"><output id="clipFpsO">6 fps</output></div>
-    <p class="muted" id="clipInfo" style="margin:4px 0 0"></p>
-    <div class="row"><button class="btn main" id="clipGo" data-i18n="clipGo">Make GIF from this clip</button><button class="btn" id="clipCancel" data-i18n="clipCancel">Pick another</button></div>
-  </div>
-  <div class="card">
-    <div class="row" style="margin-top:0"><strong data-i18n="detailTitle">Edge detail</strong></div>
-    <div class="seg" id="quality">
-      <button data-q="best" aria-pressed="true" data-i18n="qBest">Best · 88 MB</button>
-      <button data-q="fast" aria-pressed="false" data-i18n="qFast">Fast · 44 MB</button>
+<main id="front">
+  <div class="hero" id="drop">
+    <span class="logo" data-i18n="title">Sticker smash</span>
+    <h1 data-i18n="homeTitle">Peel yourself out of any photo</h1>
+    <p class="lead" data-i18n="homeLead">Turn a photo or a short clip into a sticker or GIF for your chats.</p>
+    <div class="film" id="film"></div>
+    <div class="go">
+      <button type="button" class="cta" data-pick="sticker" id="pickPhoto"><b data-i18n="ctaPhoto">Pick a photo</b><span data-i18n="ctaPhotoSub">for a sticker</span></button>
+      <button type="button" class="cta two" data-pick="gif" id="pickGif"><b data-i18n="ctaGif">Make a GIF</b><span data-i18n="ctaGifSub">2 or 3 photos, or a clip</span></button>
+      <input id="file" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+      <div class="goon" id="goOn" hidden><span data-i18n="goOn">Your last one is still here.</span><button type="button" class="btn" id="goOnBtn" data-i18n="goOnBtn">Carry on</button></div>
     </div>
-    <p class="muted" style="margin:8px 0 0" data-i18n="detailNote">Two AI models run on your phone, so your photos and clips never leave it: one finds the whole person, clothes included, and one traces fine edges like fingers and hair. They download once (26 MB plus the size above), then the page remembers them. Clips with many frames use the person model only, to stay quick.</p>
-    <div id="work" hidden>
-      <div class="bar"><i id="barFill"></i></div>
-      <div id="status" class="muted">Getting ready…</div>
+    <div class="small">
+      <p><b data-i18n="safe">Your photos never leave your device.</b> <span data-i18n="detailShort">The cut-out tools download once: 114 MB with Best, 70 MB with Fast.</span></p>
+      <details id="detail">
+        <summary id="detailSum">Edge detail: Best</summary>
+        <div class="seg" id="quality" role="group" data-i18n-aria="detailTitle" aria-label="Edge detail">
+          <button type="button" data-q="best" aria-pressed="true" data-i18n="qBest">Best · 88 MB</button>
+          <button type="button" data-q="fast" aria-pressed="false" data-i18n="qFast">Fast · 44 MB</button>
+        </div>
+        <p data-i18n="detailNote">Two AI models run on your device.</p>
+      </details>
     </div>
+    <div class="dropnote" aria-hidden="true"><b data-i18n="dropHere">Drop it right here</b></div>
   </div>
-</section>
-
-<section id="s-edit" hidden>
-  <h2 data-i18n="editTitle">Fix the edges</h2>
-  <p class="muted" style="margin-top:-4px" data-i18n="editHint">Paint with one finger. Pinch with two fingers to zoom in on fingers and hair.</p>
-  <canvas id="editView" class="checker"></canvas>
-  <div class="ctl" id="frameRow" hidden><label for="frame" data-i18n="frame">Frame</label><input id="frame" type="range" min="1" max="1" value="1"><output id="frameO">1</output></div>
-  <div class="row">
-    <div class="seg" style="flex:1 1 100%" id="brushMode">
-      <button data-m="restore" aria-pressed="true" data-i18n="restore">Restore</button>
-      <button data-m="erase" aria-pressed="false" data-i18n="erase">Erase</button>
+  <section class="play">
+    <div class="in">
+      <div class="playtop"><h2 data-i18n="sheetTitle">Go on, move them</h2>
+        <div class="seg" id="sheetMode" role="group" data-i18n-aria="sheetAria" aria-label="Stickers or GIFs"><button type="button" aria-pressed="true" data-mode="still" data-i18n="sheetStill">Stickers</button><button type="button" aria-pressed="false" data-mode="gif" data-i18n="sheetGif">GIFs</button></div></div>
+      <div class="sheet" id="sheet"></div>
     </div>
-  </div>
-  <div class="row">
-    <button class="btn" id="undo" disabled style="flex:1 1 0" data-i18n="undo">Undo</button>
-    <button class="btn" id="redo" disabled style="flex:1 1 0" data-i18n="redo">Redo</button>
-  </div>
-  <div class="ctl"><label for="brush" data-i18n="brush">Brush size</label><input id="brush" type="range" min="6" max="90" value="28"><output id="brushO">28</output></div>
-  <div class="ctl"><label for="clean" data-i18n="clean">Clean edges</label><input id="clean" type="range" min="0" max="100" value="70"><output id="cleanO">70</output></div>
-  <div class="ctl"><label for="smooth" data-i18n="smooth">Smooth edges</label><input id="smooth" type="range" min="0" max="8" step="0.5" value="1"><output id="smoothO">1</output></div>
-  <div class="row"><label class="chk"><input type="checkbox" id="specks" checked> <span data-i18n="specks">Remove leftover background bits</span></label></div>
-  <div class="row" id="allRow" hidden><label class="chk"><input type="checkbox" id="allFrames"> <span data-i18n="allFrames">Paint on every frame at once</span></label></div>
-  <div class="row">
-    <button class="btn" id="ghost" aria-pressed="true">Hide photo behind</button>
-    <button class="btn" id="fitView" data-i18n="fit">Fit to screen</button>
-    <button class="btn" id="resetMask" data-i18n="reset">Start over from auto cut</button>
-  </div>
-  <p class="muted" id="frameNote" hidden data-i18n="frameNote">The brush paints on the frame you're on, unless you tick the box above. The sliders apply to every frame.</p>
-  <div class="row"><button class="btn main" data-go="style" data-i18n="toStyle">Next: outline, text and emoji</button></div>
-</section>
-
-<section id="s-style" hidden>
-  <h2 data-i18n="styleTitle">Outline, text and emoji</h2>
-  <p class="muted" style="margin-top:-4px" data-i18n="styleHint">Drag yourself, any text or emoji to move it. Pinch to resize.</p>
-  <canvas id="prev" class="checker" width="512" height="512"></canvas>
-  <div class="card" id="animCard" hidden>
-    <div class="row" style="margin-top:0;justify-content:space-between"><strong data-i18n="anim">Animation</strong><button class="btn" id="play">Pause</button></div>
-    <div class="ctl"><label for="speed" data-i18n="speed">Frame time</label><input id="speed" type="range" min="60" max="700" step="10" value="160"><output id="speedO">160 ms</output></div>
-    <div class="row" id="bounceRow"><label class="chk"><input type="checkbox" id="bounce" checked> <span data-i18n="bounce">Play back and forth</span></label></div>
-  </div>
-  <div class="card">
-    <div class="ctl"><label for="size" data-i18n="size">Your size</label><input id="size" type="range" min="40" max="170" value="100"><output id="sizeO">100%</output></div>
-    <div class="ctl"><label for="outline" data-i18n="outline">Outline</label><input id="outline" type="range" min="0" max="22" value="9"><output id="outlineO">9</output></div>
-    <div class="row" style="justify-content:space-between">
-      <span data-i18n="olColour">Outline colour</span>
-      <div class="swatches" id="olColors">
-        <button class="sw" data-c="#ffffff" style="background:#fff" data-i18n-aria="cWhite" aria-label="White" aria-pressed="true"></button>
-        <button class="sw" data-c="#111111" style="background:#111" data-i18n-aria="cBlack" aria-label="Black" aria-pressed="false"></button>
-        <button class="sw" data-c="#ffd23f" style="background:#ffd23f" data-i18n-aria="cYellow" aria-label="Yellow" aria-pressed="false"></button>
-        <input type="color" id="olCustom" value="#ff3d7f" data-i18n-aria="cCustom" aria-label="Custom outline colour">
-      </div>
-    </div>
-    <div class="row"><label class="chk"><input type="checkbox" id="shadow" checked> <span data-i18n="shadow">Soft shadow under the outline</span></label></div>
-  </div>
-  <div class="card">
-    <strong data-i18n="emojiTitle">Add an emoji</strong>
-    <div class="emojis" id="emojiRow"></div>
-    <div class="row">
-      <input id="emojiIn" type="text" maxlength="24" autocomplete="off" data-i18n-ph="emojiPh" placeholder="Or type any emoji" data-i18n-aria="emojiPh" aria-label="Or type any emoji" style="flex:1 1 140px">
-      <button class="btn" id="emojiAdd" data-i18n="emojiAdd">Add</button>
-    </div>
-  </div>
-  <div class="card">
-    <div class="row" style="margin-top:0;justify-content:space-between"><strong data-i18n="textTitle">Text and emoji</strong><button class="btn" id="addText" data-i18n="addText">Add text</button></div>
-    <div class="texts" id="textList"></div>
-    <div id="textEd" hidden>
-      <textarea id="tText" data-i18n-aria="textAria" aria-label="Text"></textarea>
-      <div class="row" id="tFontRow"><select id="tFont" data-i18n-aria="fontAria" aria-label="Font">
-        <option value="Luckiest Guy" data-i18n="fLuckiest">Luckiest Guy (bold cartoon)</option>
-        <option value="Bangers" data-i18n="fBangers">Bangers (comic)</option>
-        <option value="Anton" data-i18n="fAnton">Anton (tall, meme style)</option>
-        <option value="Poppins" data-i18n="fPoppins">Poppins (clean bold)</option>
-        <option value="Baloo 2" data-i18n="fBaloo">Baloo 2 (Hindi and English)</option>
-        <option value="Baloo Tamma 2" data-i18n="fTamma">Baloo Tamma 2 (Kannada and English)</option>
-      </select></div>
-      <div class="ctl"><label for="tSize" data-i18n="tSize">Size</label><input id="tSize" type="range" min="16" max="220" value="56"><output id="tSizeO">56</output></div>
-      <div class="ctl" id="tStrokeRow"><label for="tStroke" data-i18n="tStroke">Edge</label><input id="tStroke" type="range" min="0" max="16" value="7"><output id="tStrokeO">7</output></div>
-      <div class="ctl"><label for="tRot" data-i18n="tRot">Tilt</label><input id="tRot" type="range" min="-45" max="45" value="-4"><output id="tRotO">-4°</output></div>
-      <div class="row" style="justify-content:space-between">
-        <span class="row" id="tColorRow" style="margin:0">
-          <label style="display:flex;gap:8px;align-items:center"><span data-i18n="tFill">Fill</span> <input type="color" id="tFill" value="#ffffff"></label>
-          <label style="display:flex;gap:8px;align-items:center"><span data-i18n="tEdge">Edge</span> <input type="color" id="tEdge" value="#111111"></label>
-        </span>
-        <button class="btn" id="tDel" data-i18n="tDel">Delete</button>
-      </div>
-    </div>
-  </div>
-  <div class="row"><button class="btn main" data-go="save" id="toSave">Next: save sticker</button></div>
-</section>
-
-<section id="s-save" hidden>
-  <h2 id="saveTitle">Save your sticker</h2>
-  <img id="final" class="checker" alt="Your finished sticker">
-  <p class="muted" id="finalInfo" style="text-align:center"></p>
-  <div id="stickerSave">
-    <div class="row">
-      <button class="btn main" id="saveWebp" data-i18n="saveWebp">Save sticker (WebP)</button>
-      <button class="btn" id="savePng" data-i18n="savePng">Save PNG</button>
-      <button class="btn" id="copyImg" data-i18n="copyImg">Copy image</button>
-    </div>
-    <div class="row"><button class="btn" id="keep" data-i18n="keep">Keep in my stickers</button><button class="btn" data-again data-i18n="again">Make another</button></div>
-    <div class="note">
-      <strong data-i18n="waTitle">Getting it into WhatsApp</strong>
-      <ol>
-        <li data-i18n="waStick1">To send it as a picture, save it and share it from your gallery or files to any chat.</li>
-        <li data-i18n="waStick2">To use it as a real sticker, WhatsApp needs a pack of at least 3 stickers from a sticker app. Make 3 or more here, save them, then import them in a free sticker pack app from the Play Store and tap Add to WhatsApp.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <div class="row" style="margin-top:0;justify-content:space-between"><strong data-i18n="trayTitle">My stickers</strong><span class="muted" id="trayCount"></span></div>
-      <div class="tray" id="tray"></div>
-      <p class="muted" data-i18n="trayNote">Stickers you keep are stored only in this browser on this device. They are never uploaded. Anyone who uses this browser can see them, and clearing the site's data removes them.</p>
-      <div class="row"><button class="btn" id="clearTray" hidden data-i18n="clearTray">Remove all kept stickers</button></div>
-    </div>
-  </div>
-  <div id="gifSave" hidden>
-    <div class="row" style="justify-content:space-between"><strong data-i18n="gifBg">GIF background</strong></div>
-    <div class="seg" id="gifBg">
-      <button data-bg="white" aria-pressed="true" data-i18n="bgWhite">White</button>
-      <button data-bg="black" aria-pressed="false" data-i18n="bgBlack">Black</button>
-      <button data-bg="none" aria-pressed="false" data-i18n="bgNone">See-through</button>
-    </div>
-    <div class="row">
-      <button class="btn main" id="saveGif" data-i18n="saveGif">Save GIF</button>
-      <button class="btn" id="saveAnim" data-i18n="saveAnim">Save animated sticker (WebP)</button>
-    </div>
-    <div class="row"><button class="btn" data-again data-i18n="again">Make another</button></div>
-    <div class="note">
-      <strong data-i18n="waTitle">Getting it into WhatsApp</strong>
-      <ol>
-        <li data-i18n="waGif1">To send it in a chat, save the GIF and attach it from your gallery or files. WhatsApp can show the see-through parts of a GIF as a solid colour, so White or Black is the safe choice.</li>
-        <li data-i18n="waGif2">To use it as an animated sticker, save the animated sticker file. WhatsApp needs a pack of at least 3 animated stickers from a sticker app, and a pack can't mix still and animated stickers.</li>
-      </ol>
-    </div>
-  </div>
-</section>
+  </section>
 </main>
+
+<main id="tool" hidden>
+  <div class="bar">
+    <button type="button" class="btn" id="back" data-i18n="back">Back</button>
+    <nav id="steps" data-i18n-aria="stepsAria" aria-label="Steps">
+      <button type="button" data-step="photo" data-i18n="stepPhoto">Photo</button>
+      <button type="button" data-step="edit" disabled data-i18n="stepEdges">Edges</button>
+      <button type="button" data-step="style" disabled data-i18n="stepStyle">Style</button>
+      <button type="button" data-step="save" disabled data-i18n="stepSave">Save</button>
+    </nav>
+  </div>
+
+  <section id="s-work" hidden>
+    <div class="panel narrow" id="clipCard" hidden>
+      <h2 data-i18n="clipTitle">Pick the best bit</h2>
+      <video id="clip" muted playsinline preload="auto"></video>
+      <div class="ctl"><label for="clipStart" data-i18n="clipStart">Start at</label><input id="clipStart" type="range" min="0" max="0" step="0.1" value="0"><output id="clipStartO">0.0 s</output></div>
+      <div class="ctl"><label for="clipLen" data-i18n="clipLen">Length</label><input id="clipLen" type="range" min="1" max="3" step="0.5" value="2"><output id="clipLenO">2 s</output></div>
+      <div class="ctl"><label for="clipFps" data-i18n="clipFps">Smoothness</label><input id="clipFps" type="range" min="4" max="10" step="1" value="6"><output id="clipFpsO">6 fps</output></div>
+      <p class="note" id="clipInfo"></p>
+      <button type="button" class="cta wide" id="clipGo"><b data-i18n="clipGo">Make the GIF</b></button>
+      <button type="button" class="btn" id="clipCancel" data-i18n="clipCancel">Pick another</button>
+    </div>
+    <div class="cutcard" id="cutCard" hidden>
+      <canvas id="cutView" width="800" height="800" aria-hidden="true"></canvas>
+      <h2 data-i18n="cutTitle">Cutting you out</h2>
+    </div>
+    <div class="panel narrow work" id="work" hidden>
+      <div class="load"><i id="barFill"></i></div>
+      <p id="status" role="status">Getting ready…</p>
+      <button type="button" class="btn" id="workAgain" hidden data-i18n="pickAgain">Pick another photo</button>
+    </div>
+  </section>
+
+  <section id="s-edit" class="split" hidden>
+    <div class="view"><canvas id="editView" class="checker"></canvas></div>
+    <div class="panel">
+      <div><h2 data-i18n="editTitle">Fix the edges</h2><p class="note" data-i18n="editHint">Missing a bit? Paint it back.</p></div>
+      <div class="ctl" id="frameRow" hidden><label for="frame" data-i18n="frame">Frame</label><input id="frame" type="range" min="1" max="1" value="1"><output id="frameO">1</output></div>
+      <div class="tools">
+        <div class="seg" id="brushMode">
+          <button type="button" data-m="restore" aria-pressed="true" data-i18n="restore">Restore</button>
+          <button type="button" data-m="erase" aria-pressed="false" data-i18n="erase">Erase</button>
+        </div>
+        <button type="button" class="btn" id="undo" disabled data-i18n="undo">Undo</button>
+        <button type="button" class="btn" id="redo" disabled data-i18n="redo">Redo</button>
+      </div>
+      <div class="ctl"><label for="brush" data-i18n="brush">Brush size</label><input id="brush" type="range" min="6" max="90" value="28"><output id="brushO">28</output></div>
+      <div id="allRow" hidden><label class="chk"><input type="checkbox" id="allFrames"> <span data-i18n="allFrames">Paint on every frame at once</span></label></div>
+      <button type="button" class="cta wide" data-go="style"><b data-i18n="toStyle">Next: words and emoji</b></button>
+      <details id="fine">
+        <summary data-i18n="fine">Fine tuning</summary>
+        <div class="ctl"><label for="clean" data-i18n="clean">Clean edges</label><input id="clean" type="range" min="0" max="100" value="70"><output id="cleanO">70</output></div>
+        <div class="ctl"><label for="smooth" data-i18n="smooth">Smooth edges</label><input id="smooth" type="range" min="0" max="8" step="0.5" value="1"><output id="smoothO">1</output></div>
+        <label class="chk"><input type="checkbox" id="specks" checked> <span data-i18n="specks">Remove leftover background bits</span></label>
+        <div class="row">
+          <button type="button" class="btn" id="ghost" aria-pressed="true">Hide photo behind</button>
+          <button type="button" class="btn" id="fitView" data-i18n="fit">Fit to screen</button>
+          <button type="button" class="btn" id="resetMask" data-i18n="reset">Start over from auto cut</button>
+        </div>
+        <p class="note" id="frameNote" hidden data-i18n="frameNote">The brush paints on the frame you're on.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="s-style" class="split" hidden>
+    <div class="view stay"><canvas id="prev" class="checker" width="512" height="512"></canvas></div>
+    <div class="panel">
+      <div class="wideonly"><h2 data-i18n="styleTitle">Dress it up</h2><p class="note" data-i18n="styleHint">Drag anything to move it. Pinch to resize.</p></div>
+      <div class="seg" id="tabs" role="group" data-i18n-aria="tabsAria" aria-label="What to change">
+        <button type="button" data-tab="words" aria-pressed="true" data-i18n="tabWords">Words</button>
+        <button type="button" data-tab="emoji" aria-pressed="false" data-i18n="tabEmoji">Emoji</button>
+        <button type="button" data-tab="outline" aria-pressed="false" data-i18n="tabOutline">Outline</button>
+        <button type="button" data-tab="motion" aria-pressed="false" id="tabMotion" hidden data-i18n="tabMotion">Motion</button>
+      </div>
+      <div data-for="emoji" hidden>
+        <div class="emojis" id="emojiRow"></div>
+        <div class="row">
+          <input id="emojiIn" type="text" maxlength="24" autocomplete="off" data-i18n-ph="emojiPh" placeholder="Or type any emoji" data-i18n-aria="emojiPh" aria-label="Or type any emoji">
+          <button type="button" class="btn" id="emojiAdd" data-i18n="emojiAdd">Add</button>
+        </div>
+      </div>
+      <div data-for="words emoji">
+        <div class="texts" id="textList" role="group" data-i18n-aria="itemsAria" aria-label="Pick what to edit"></div>
+        <div id="textEd" hidden>
+          <textarea id="tText" rows="1" data-i18n-aria="textAria" aria-label="Your words"></textarea>
+          <div class="ctl"><label for="tSize" data-i18n="tSize">Size</label><input id="tSize" type="range" min="16" max="220" value="56"><output id="tSizeO">56</output></div>
+          <div class="ctl"><label for="tRot" data-i18n="tRot">Tilt</label><input id="tRot" type="range" min="-45" max="45" value="-4"><output id="tRotO">-4°</output></div>
+          <div class="row" id="tFontRow"><select id="tFont" data-i18n-aria="fontAria" aria-label="Font">
+            <option value="Luckiest Guy" data-i18n="fLuckiest">Luckiest Guy (bold cartoon)</option>
+            <option value="Bagel Fat One" data-i18n="fBagel">Bagel Fat One (round and fat)</option>
+            <option value="Bangers" data-i18n="fBangers">Bangers (comic)</option>
+            <option value="Anton" data-i18n="fAnton">Anton (tall, meme style)</option>
+            <option value="Poppins" data-i18n="fPoppins">Poppins (clean bold)</option>
+            <option value="Baloo 2" data-i18n="fBaloo">Baloo 2 (Hindi and English)</option>
+            <option value="Baloo Tamma 2" data-i18n="fTamma">Baloo Tamma 2 (Kannada and English)</option>
+          </select></div>
+          <div class="ctl" id="tStrokeRow"><label for="tStroke" data-i18n="tStroke">Edge</label><input id="tStroke" type="range" min="0" max="16" value="7"><output id="tStrokeO">7</output></div>
+          <div class="row spread">
+            <span class="row" id="tColorRow">
+              <label class="pick"><span data-i18n="tFill">Fill</span> <input type="color" id="tFill" value="#ffffff"></label>
+              <label class="pick"><span data-i18n="tEdge">Edge</span> <input type="color" id="tEdge" value="#111111"></label>
+            </span>
+            <button type="button" class="btn" id="tDel" data-i18n="tDel">Delete</button>
+          </div>
+        </div>
+      </div>
+      <div data-for="words"><button type="button" class="btn full" id="addText" data-i18n="addText">Add more words</button></div>
+      <div data-for="outline" hidden>
+        <div class="ctl"><label for="size" data-i18n="size">Your size</label><input id="size" type="range" min="40" max="170" value="100"><output id="sizeO">100%</output></div>
+        <div class="ctl"><label for="outline" data-i18n="outline">Outline</label><input id="outline" type="range" min="0" max="22" value="9"><output id="outlineO">9</output></div>
+        <div class="row spread">
+          <span data-i18n="olColour">Outline colour</span>
+          <div class="swatches" id="olColors">
+            <button type="button" class="sw" data-c="#ffffff" style="background:#fff" data-i18n-aria="cWhite" aria-label="White" aria-pressed="true"></button>
+            <button type="button" class="sw" data-c="#111111" style="background:#111" data-i18n-aria="cBlack" aria-label="Black" aria-pressed="false"></button>
+            <button type="button" class="sw" data-c="#ffd23f" style="background:#ffd23f" data-i18n-aria="cYellow" aria-label="Yellow" aria-pressed="false"></button>
+            <input type="color" id="olCustom" value="#ff5a3c" data-i18n-aria="cCustom" aria-label="Custom outline colour">
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="shadow" checked> <span data-i18n="shadow">Soft shadow under the outline</span></label>
+      </div>
+      <div data-for="motion" hidden>
+        <div class="ctl"><label for="speed" data-i18n="speed">Frame time</label><input id="speed" type="range" min="60" max="700" step="10" value="160"><output id="speedO">160 ms</output></div>
+        <div id="bounceRow"><label class="chk"><input type="checkbox" id="bounce" checked> <span data-i18n="bounce">Play back and forth</span></label></div>
+        <button type="button" class="btn full" id="play">Pause</button>
+      </div>
+      <button type="button" class="cta wide" data-go="save"><b id="toSave">Next: save sticker</b></button>
+    </div>
+  </section>
+
+  <section id="s-save" class="split" hidden>
+    <div class="view"><img id="final" class="checker" alt="Your finished sticker"><p class="note mid" id="finalInfo"></p></div>
+    <div>
+      <div class="panel" id="stickerSave">
+        <h2 data-i18n="saveTitleSticker">Your sticker is ready</h2>
+        <button type="button" class="cta wide" id="shareSticker" data-share hidden><b data-i18n="share">Share</b></button>
+        <button type="button" class="cta wide" id="saveWebp"><b data-i18n="saveWebp">Save sticker (WebP)</b></button>
+        <div class="row">
+          <button type="button" class="btn" id="savePng" data-i18n="savePng">Save PNG</button>
+          <button type="button" class="btn" id="copyImg" data-i18n="copyImg">Copy image</button>
+          <button type="button" class="btn" id="keep" data-i18n="keep">Keep in my stickers</button>
+          <button type="button" class="btn" data-again data-i18n="again">Make another</button>
+        </div>
+        <details><summary data-i18n="waTitle">Getting it into WhatsApp</summary>
+          <ol>
+            <li data-i18n="waStick1">To send it as a picture, save it and share it from your gallery or files to any chat.</li>
+            <li data-i18n="waStick2">To use it as a real sticker, WhatsApp needs a pack of at least 3 stickers from a sticker app.</li>
+          </ol>
+        </details>
+        <div class="mine">
+          <div class="row spread"><strong data-i18n="trayTitle">My stickers</strong><span class="note" id="trayCount"></span></div>
+          <div class="tray" id="tray"></div>
+          <p class="note" data-i18n="trayNote">Stickers you keep are stored only in this browser on this device.</p>
+          <button type="button" class="btn" id="clearTray" hidden data-i18n="clearTray">Remove all kept stickers</button>
+        </div>
+      </div>
+      <div class="panel" id="gifSave" hidden>
+        <h2 data-i18n="saveTitleGif">Your GIF is ready</h2>
+        <div><strong data-i18n="gifBg">GIF background</strong>
+          <div class="seg" id="gifBg">
+            <button type="button" data-bg="white" aria-pressed="true" data-i18n="bgWhite">White</button>
+            <button type="button" data-bg="black" aria-pressed="false" data-i18n="bgBlack">Black</button>
+            <button type="button" data-bg="none" aria-pressed="false" data-i18n="bgNone">See-through</button>
+          </div></div>
+        <button type="button" class="cta wide" id="shareGif" data-share hidden><b data-i18n="share">Share</b></button>
+        <button type="button" class="cta wide" id="saveGif"><b data-i18n="saveGif">Save GIF</b></button>
+        <div class="row">
+          <button type="button" class="btn" id="saveAnim" data-i18n="saveAnim">Save animated sticker (WebP)</button>
+          <button type="button" class="btn" data-again data-i18n="again">Make another</button>
+        </div>
+        <details><summary data-i18n="waTitle">Getting it into WhatsApp</summary>
+          <ol>
+            <li data-i18n="waGif1">To send it in a chat, save the GIF and attach it from your gallery or files.</li>
+            <li data-i18n="waGif2">To use it as an animated sticker, save the animated sticker file.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="lang.js"></script>
-<script>
-{
-const $ = id => document.getElementById(id);
-const $$ = q => document.querySelectorAll(q);
-const toast = (msg, ms = 3200) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const pressSeg = (sel, el) => $$(sel).forEach(x => x.setAttribute('aria-pressed', x === el));
-
-// ---------- words ----------
-// All wording lives in lang.js. T('key', ...) gives the words for a key.
-const LANGS = window.STICKER_LANGS || { en: {} };
-function T(k, ...a) {
-  const d = (LANGS.en || {})[k];
-  if (d === undefined) return k;
-  return typeof d === 'function' ? d(...a) : d;
-}
-const said = new Map();
-function say(id, fn, attr) {
-  const el = $(id); if (!el) return;
-  const f = typeof fn === 'function' ? fn : () => fn;
-  said.set(id + '|' + (attr || ''), { el, f, attr });
-  if (attr) el.setAttribute(attr, f()); else el.textContent = f();
-}
-
-// ---------- state ----------
-// A sticker is one frame; a GIF is several. Each frame keeps its own photo, mask and cut-out.
-const S = {
-  kind: 'sticker', source: 'photo', quality: 'best', frames: [], fi: 0,
-  mode: 'restore', brush: 28, clean: 70, specks: true, smooth: 1, ghost: true,
-  undo: [], redo: [],
-  view: { s: 1, x: 0, y: 0 },
-  person: { scale: 1, dx: 0, dy: 0 },
-  outline: 9, olColor: '#ffffff', shadow: true,
-  texts: [], sel: null, nextId: 1,
-  allFrames: false, fps: 6, speed: 160, bounce: true, playing: true, pi: 0,
-  gifBg: 'white', lastBlob: null, lastPng: null, lastUrl: null, gifBlob: null, animBlob: null, union: null
-};
-const F = () => S.frames[S.fi];
-const isGif = () => S.kind === 'gif' && S.frames.length > 1;
-
-// ---------- steps ----------
-const steps = ['photo', 'edit', 'style', 'save'];
-function go(step) {
-  steps.forEach(s => { $('s-' + s).hidden = s !== step; });
-  $$('#steps button').forEach(b => b.setAttribute('aria-current', b.dataset.step === step));
-  stopAnim();
-  if (step === 'edit') { sizeEdit(); fitView(); drawEdit(); }
-  if (step === 'style') { ensureFonts().then(() => { renderSticker(); startAnim(); }); }
-  if (step === 'save') { (isGif() ? exportGif() : exportSticker()); }
-  window.scrollTo({ top: 0 });
-}
-function setSteps(on) { $$('#steps button').forEach(b => { if (b.dataset.step !== 'photo') b.disabled = !on; }); }
-$$('#steps button').forEach(b => b.addEventListener('click', () => !b.disabled && go(b.dataset.step)));
-$$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
-$$('[data-again]').forEach(b => b.addEventListener('click', () => go('photo')));
-
-// ---------- kind and quality ----------
-function setKind(k) {
-  S.kind = k;
-  pressSeg('#kind button', document.querySelector('#kind [data-k="' + k + '"]'));
-  const f = $('file');
-  if (k === 'gif') {
-    f.accept = 'image/*,video/*'; f.multiple = true;
-    say('dropTitle', () => T('dropTitleGif'));
-    say('dropHint', () => T('dropHintGif'));
-  } else {
-    f.accept = 'image/*'; f.multiple = false;
-    say('dropTitle', () => T('dropTitleSticker'));
-    say('dropHint', () => T('dropHintSticker'));
-  }
-  $('clipCard').hidden = true;
-}
-$$('#kind button').forEach(b => b.addEventListener('click', () => setKind(b.dataset.k)));
-$$('#quality button').forEach(b => b.addEventListener('click', () => { S.quality = b.dataset.q; pressSeg('#quality button', b); }));
-
-// ---------- files in ----------
-const drop = $('drop');
-$('file').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) takeFiles(fl); });
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const fl = [...e.dataTransfer.files]; if (fl.length) takeFiles(fl); });
-
-function loadImage(file, max) {
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k));
-      const c = mk(W, H); c.getContext('2d').drawImage(img, 0, 0, W, H);
-      URL.revokeObjectURL(url); res(c);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(T('errPhotoOpen'))); };
-    img.src = url;
-  });
-}
-async function takeFiles(files) {
-  const vids = files.filter(f => /^video\//.test(f.type));
-  const imgs = files.filter(f => /^image\//.test(f.type));
-  try {
-    if (S.kind === 'sticker' || (imgs.length === 1 && !vids.length)) {
-      if (!imgs.length) return toast(T('toastStickerNeedsPhoto'));
-      if (S.kind === 'gif') { toast(T('toastOnePhoto')); setKind('sticker'); }
-      const c = await loadImage(imgs[0], 1600);
-      S.source = 'photo';
-      await startFrames([c]);
-    } else if (vids.length) {
-      openClip(vids[0]);
-    } else {
-      if (imgs.length > 6) toast(T('toastFirst6'));
-      const cs = [];
-      for (const f of imgs.slice(0, 6)) cs.push(await loadImage(f, 900));
-      S.source = 'photos';
-      await startFrames(cs);
-    }
-  } catch (e) { toast(e.message || String(e), 5000); }
-}
-
-// ---------- clip ----------
-const clip = $('clip');
-let clipUrl = null;
-function openClip(file) {
-  if (clipUrl) URL.revokeObjectURL(clipUrl);
-  clipUrl = URL.createObjectURL(file);
-  clip.src = clipUrl;
-  $('clipCard').hidden = false;
-  say('clipInfo', () => T('clipLoading'));
-  clip.onloadedmetadata = () => {
-    const d = clip.duration;
-    if (!isFinite(d) || d <= 0) { say('clipInfo', () => T('clipUnreadable')); return; }
-    $('clipStart').max = Math.max(0, d - 0.5).toFixed(1);
-    $('clipStart').value = 0; updClip();
-  };
-  clip.onerror = () => { say('clipInfo', () => T('clipCantPlay')); };
-  $('clipCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-function clipRange() {
-  const d = clip.duration || 0, start = Math.min(+$('clipStart').value, Math.max(0, d - 0.3));
-  const len = Math.min(+$('clipLen').value, Math.max(0.3, d - start)), fps = +$('clipFps').value;
-  return { start, len, fps, n: Math.max(2, Math.round(len * fps)) };
-}
-function updClip() {
-  say('clipStartO', () => (+$('clipStart').value).toFixed(1) + ' ' + T('sec'));
-  say('clipLenO', () => $('clipLen').value + ' ' + T('sec'));
-  say('clipFpsO', () => $('clipFps').value + ' ' + T('fps'));
-  const r = clipRange();
-  say('clipInfo', () => T('clipInfo', (clip.duration || 0).toFixed(1), r.len.toFixed(1), r.start.toFixed(1), r.n));
-  if (isFinite(clip.duration)) { try { clip.currentTime = r.start; } catch (e) {} }
-}
-['clipStart', 'clipLen', 'clipFps'].forEach(id => $(id).addEventListener('input', updClip));
-$('clipCancel').addEventListener('click', () => { $('clipCard').hidden = true; clip.removeAttribute('src'); clip.load(); });
-function seekTo(t) {
-  return new Promise(res => {
-    let done = false;
-    const fin = () => { if (done) return; done = true; clip.removeEventListener('seeked', on); res(); };
-    const on = () => { if (clip.requestVideoFrameCallback) clip.requestVideoFrameCallback(fin); else requestAnimationFrame(() => requestAnimationFrame(fin)); setTimeout(fin, 400); };
-    clip.addEventListener('seeked', on);
-    clip.currentTime = t;
-    setTimeout(fin, 4000);
-  });
-}
-$('clipGo').addEventListener('click', async () => {
-  const r = clipRange();
-  if (!clip.videoWidth) return toast(T('clipNotReady'));
-  $('clipGo').disabled = true;
-  try {
-    clip.pause();
-    const k = Math.min(1, 640 / Math.max(clip.videoWidth, clip.videoHeight));
-    const W = Math.round(clip.videoWidth * k), H = Math.round(clip.videoHeight * k);
-    const cs = [];
-    setProgress(0.01, () => T('readingFrames'));
-    for (let i = 0; i < r.n; i++) {
-      await seekTo(Math.min(clip.duration - 0.02, r.start + i / r.fps));
-      const c = mk(W, H); c.getContext('2d').drawImage(clip, 0, 0, W, H); cs.push(c);
-    }
-    S.fps = r.fps; S.speed = Math.round(1000 / r.fps);
-    S.source = 'video';
-    $('clipCard').hidden = true;
-    await startFrames(cs);
-  } catch (e) { const m = e.message || e; showErr(() => T('clipReadErr', m)); }
-  finally { $('clipGo').disabled = false; }
-});
-
-// ---------- cut-out engine ----------
-// Runs in a Web Worker started from a Blob URL. If the browser frame refuses a worker,
-// the same engine runs on the page itself (the page pauses while it works).
-const BASE = new URL('.', location.href).href;
-let engine = null, fellBack = false;
-function setProgress(p, text) {
-  $('work').hidden = false;
-  $('barFill').style.width = Math.round(p * 100) + '%';
-  if (text) say('status', text);
-  $('status').classList.remove('err');
-}
-function showErr(text) { $('work').hidden = false; say('status', text); $('status').classList.add('err'); }
-function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
-async function workerEngine() {
-  const r = await fetch(BASE + 'worker.js');
-  if (!r.ok) throw new Error('worker file ' + r.status);
-  const url = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' }));
-  const w = new Worker(url);
-  return {
-    kind: 'worker',
-    send(msg, onMsg, transfer) {
-      w.onmessage = e => onMsg(e.data);
-      w.onerror = e => { e.preventDefault && e.preventDefault(); onMsg({ type: 'error', message: e.message || 'the worker stopped', engineReady: false }); };
-      w.postMessage(msg, transfer);
-    },
-    stop() { w.terminate(); }
-  };
-}
-async function pageEngine() {
-  if (!window.StickerEngine) await new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = BASE + 'worker.js';
-    s.onload = res; s.onerror = () => rej(new Error('could not load the cut-out engine'));
-    document.head.appendChild(s);
-  });
-  return { kind: 'page', send(msg, onMsg) { window.StickerEngine.handle(msg, m => onMsg(m)); }, stop() {} };
-}
-// Run one model. makeInput() builds a fresh input each try, since the buffer moves to the worker.
-async function infer(model, makeInput, onEvent) {
-  for (;;) {
-    if (!engine) {
-      try { engine = fellBack ? await pageEngine() : await workerEngine(); }
-      catch (e) { if (!fellBack) { fellBack = true; continue; } throw new Error(T('errEngine', e.message || e)); }
-    }
-    const eng = engine, inp = makeInput();
-    const res = await new Promise(resolve => {
-      eng.send({ type: 'run', model, input: inp.input, w: inp.w, h: inp.h, base: BASE }, m => {
-        if (m.type === 'mask' || m.type === 'error') resolve(m); else onEvent(m);
-      }, [inp.input.buffer]);
-    });
-    if (res.type === 'mask') return res;
-    eng.stop(); engine = null;
-    if (eng.kind === 'worker' && !res.engineReady && !fellBack) { fellBack = true; continue; }
-    throw new Error(res.message);
-  }
-}
-function isnetInput(src) {
-  return () => {
-    const t = mk(1024, 1024), g = t.getContext('2d');
-    g.drawImage(src, 0, 0, 1024, 1024);
-    const px = g.getImageData(0, 0, 1024, 1024).data, N = 1024 * 1024, input = new Float32Array(3 * N);
-    for (let i = 0; i < N; i++) { input[i] = (px[i * 4] - 128) / 256; input[i + N] = (px[i * 4 + 1] - 128) / 256; input[i + 2 * N] = (px[i * 4 + 2] - 128) / 256; }
-    return { input, w: 1024, h: 1024 };
-  };
-}
-function personInput(src) {
-  return () => {
-    const k = 512 / Math.min(src.width, src.height);
-    const w = Math.max(32, Math.round(src.width * k / 32) * 32), h = Math.max(32, Math.round(src.height * k / 32) * 32);
-    const t = mk(w, h), g = t.getContext('2d');
-    g.drawImage(src, 0, 0, w, h);
-    const px = g.getImageData(0, 0, w, h).data, N = w * h, input = new Float32Array(3 * N);
-    for (let i = 0; i < N; i++) { input[i] = px[i * 4] / 127.5 - 1; input[i + N] = px[i * 4 + 1] / 127.5 - 1; input[i + 2 * N] = px[i * 4 + 2] / 127.5 - 1; }
-    return { input, w, h };
-  };
-}
-// Scale a model's 0-1 mask to the frame size; returns alpha bytes (0-255).
-function scaleMask(arr, w, h, W, H) {
-  const id = new ImageData(w, h);
-  for (let i = 0; i < w * h; i++) { const o = i * 4; id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = Math.round(arr[i] * 255); }
-  const a = mk(w, h); a.getContext('2d').putImageData(id, 0, 0);
-  const b = mk(W, H), g = b.getContext('2d', { willReadFrequently: true });
-  g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, W, H);
-  const d = g.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) out[i] = d[i * 4 + 3];
-  return out;
-}
-// Square dilation of a 0/1 map by r pixels (running sums, linear time).
-function dilate(bin, W, H, r) {
-  if (r <= 0) return bin;
-  const tmp = new Uint8Array(W * H), out = new Uint8Array(W * H), row = new Int32Array(W + 1), col = new Int32Array(H + 1);
-  for (let y = 0; y < H; y++) {
-    const o = y * W; row[0] = 0;
-    for (let x = 0; x < W; x++) row[x + 1] = row[x] + bin[o + x];
-    for (let x = 0; x < W; x++) { const a = Math.max(0, x - r), b = Math.min(W, x + r + 1); tmp[o + x] = row[b] - row[a] > 0 ? 1 : 0; }
-  }
-  for (let x = 0; x < W; x++) {
-    col[0] = 0;
-    for (let y = 0; y < H; y++) col[y + 1] = col[y] + tmp[y * W + x];
-    for (let y = 0; y < H; y++) { const a = Math.max(0, y - r), b = Math.min(H, y + r + 1); out[y * W + x] = col[b] - col[a] > 0 ? 1 : 0; }
-  }
-  return out;
-}
-// Opening: shrink then grow back, which removes parts thinner than about 2r pixels.
-function openMap(bin, W, H, r) {
-  const inv = new Uint8Array(bin.length);
-  for (let p = 0; p < bin.length; p++) inv[p] = bin[p] ? 0 : 1;
-  const grownBg = dilate(inv, W, H, r), eroded = new Uint8Array(bin.length);
-  for (let p = 0; p < bin.length; p++) eroded[p] = grownBg[p] ? 0 : 1;
-  return dilate(eroded, W, H, r);
-}
-function alphaCanvas(a, W, H) {
-  const id = new ImageData(W, H);
-  for (let i = 0; i < W * H; i++) { const o = i * 4; id.data[o] = id.data[o + 1] = id.data[o + 2] = 255; id.data[o + 3] = a[i]; }
-  const c = mk(W, H); c.getContext('2d').putImageData(id, 0, 0); return c;
-}
-
-async function startFrames(canvases) {
-  stopAnim();
-  setSteps(false);
-  const n = canvases.length, detail = n <= 4;
-  S.frames = canvases.map(c => ({ src: c, W: c.width, H: c.height, ai: null, mask: null, cut: null, bbox: null }));
-  S.fi = 0; S.pi = 0; S.person = { scale: 1, dx: 0, dy: 0 }; $('size').value = 100; $('sizeO').textContent = '100%';
-  if (S.source === 'photos') S.speed = 350;
-  const steps = n * (detail ? 2 : 1);
-  let done = 0;
-  const evt = label => m => {
-    if (m.type === 'progress') {
-      if (m.cached) setProgress((done + 0.5) / steps, label);
-      else setProgress(0.6 * (done / steps) + 0.35 * m.loaded / m.total, () => T('download', mb(m.loaded), mb(m.total)));
-    } else if (m.type === 'status') setProgress((done + 0.5) / steps, label);
-  };
-  try {
-    for (let i = 0; i < n; i++) {
-      const f = S.frames[i], tag = () => n > 1 ? T('frameTag', i + 1, n) : '';
-      const slow = () => fellBack ? T('slow') : '';
-      const pm = await infer('person', personInput(f.src), evt(() => T('findPerson') + tag() + '…' + slow()));
-      done++;
-      const m = scaleMask(pm.mask, pm.w, pm.h, f.W, f.H);
-      let a = m;
-      if (detail) {
-        const im = await infer(S.quality, isnetInput(f.src), evt(() => T('tracing') + tag() + '…' + slow()));
-        done++;
-        const d = scaleMask(im.mask, 1024, 1024, f.W, f.H);
-        // Keep the person model's whole body (clothes included) and add the edge model's
-        // detail, like fingers and hair, only close to the person.
-        const core = new Uint8Array(f.W * f.H);
-        for (let p = 0; p < core.length; p++) core[p] = m[p] >= 204 ? 1 : 0;
-        const near = dilate(core, f.W, f.H, Math.round(60 * Math.max(f.W, f.H) / 1600));
-        a = new Uint8Array(f.W * f.H);
-        for (let p = 0; p < a.length; p++) a[p] = Math.max(m[p], near[p] ? d[p] : 0);
-      }
-      f.ai = a;
-    }
-    if (S.source === 'video' && n >= 3) smoothOverTime();
-    for (const f of S.frames) { f.mask = alphaCanvas(f.ai, f.W, f.H); computeCut(f); }
-    computeUnion();
-    setProgress(1, () => n > 1 ? T('doneFrames', n) : T('done'));
-  } catch (e) {
-    const m = e.message || e; showErr(() => T('errSomething', m));
-    return;
-  }
-  S.undo = []; S.redo = []; updUndo();
-  $('frameRow').hidden = $('frameNote').hidden = $('allRow').hidden = n < 2;
-  $('frame').max = n; $('frame').value = 1; say('frameO', () => T('frameOf', 1, n));
-  $('animCard').hidden = n < 2; $('bounceRow').hidden = S.source !== 'photos';
-  $('speed').value = S.speed; $('speedO').textContent = S.speed + ' ' + T('ms');
-  say('toSave', () => n > 1 ? T('toSaveGif') : T('toSaveSticker'));
-  setSteps(true);
-  S.defKey = n > 1 ? 'defaultGif' : 'defaultSticker';
-  if (!S.texts.some(t => t.kind !== 'emoji')) { addText(T(S.defKey), true); S.texts[S.texts.length - 1].auto = true; }
-  go('edit');
-}
-// Keep the cut-out steady from frame to frame. Where a pixel's colour hardly changes
-// over the clip (background, a still shoulder), it gets one value for every frame:
-// kept if the person model saw it in at least about 4 frames out of 10, so a part of
-// the body that the model only catches some of the time stays in all of them. Where the
-// colour changes (a moving head), it uses only the frames just before and after, so
-// real movement isn't smeared.
-function smoothOverTime() {
-  const fr = S.frames, n = fr.length, N = fr[0].ai.length, W = fr[0].W, H = fr[0].H;
-  if (fr.some(f => f.ai.length !== N)) return;
-  const lo = new Uint8Array(N).fill(255), hi = new Uint8Array(N);
-  for (const f of fr) {
-    const d = f.src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
-    for (let p = 0; p < N; p++) { const y = (d[p * 4] * 77 + d[p * 4 + 1] * 150 + d[p * 4 + 2] * 29) >> 8; if (y < lo[p]) lo[p] = y; if (y > hi[p]) hi[p] = y; }
-  }
-  const out = fr.map(() => new Uint8Array(N)), buf = new Uint8Array(n), pick = Math.min(n - 1, Math.round(0.6 * (n - 1)));
-  for (let p = 0; p < N; p++) {
-    if (hi[p] - lo[p] < 30) {
-      for (let t = 0; t < n; t++) buf[t] = fr[t].ai[p];
-      buf.sort();
-      const m = buf[pick];
-      for (let t = 0; t < n; t++) out[t][p] = m;
-    } else {
-      for (let t = 0; t < n; t++) {
-        const x = fr[Math.max(0, t - 1)].ai[p], y = fr[t].ai[p], z = fr[Math.min(n - 1, t + 1)].ai[p];
-        out[t][p] = Math.max(Math.min(x, y), Math.min(Math.max(x, y), z));
-      }
-    }
-  }
-  fr.forEach((f, t) => { f.ai = out[t]; });
-}
-
-// ---------- mask processing ----------
-function computeCut(f) {
-  const { W, H } = f;
-  const t = mk(W, H), g = t.getContext('2d', { willReadFrequently: true });
-  if (S.smooth > 0) g.filter = 'blur(' + (S.smooth * Math.max(W, H) / 1600) + 'px)';
-  g.drawImage(f.mask, 0, 0);
-  g.filter = 'none';
-  const m = g.getImageData(0, 0, W, H).data;
-  const c = mk(W, H), cg = c.getContext('2d', { willReadFrequently: true });
-  cg.drawImage(f.src, 0, 0);
-  const id = cg.getImageData(0, 0, W, H), d = id.data, N = W * H;
-  // Soft pixels count only near the solid body, which drops faint bits of chair or wall.
-  // Thin strips stuck to the body, like a sofa edge or a cable, are cut off first.
-  let near = null;
-  if (S.specks) {
-    const sc = Math.max(W, H) / 1600, core = new Uint8Array(N);
-    for (let p = 0; p < N; p++) core[p] = m[p * 4 + 3] >= 204 ? 1 : 0;
-    near = dilate(openMap(core, W, H, Math.max(1, Math.round((S.source === 'video' ? 11 : 7) * sc))), W, H, Math.max(1, Math.round(6 * sc)));
-  }
-  const s = S.clean / 100, lo = 0.04 + 0.38 * s, hi = Math.min(0.98, 0.5 + 0.35 * s), k = 1 / (hi - lo);
-  for (let p = 0; p < N; p++) {
-    let v = near && !near[p] ? 0 : (m[p * 4 + 3] / 255 - lo) * k;
-    v = v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
-    d[p * 4 + 3] = Math.round(v * 255);
-  }
-  if (S.specks) removeSpecks(d, W, H);
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (d[i] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  cg.putImageData(id, 0, 0);
-  f.cut = c;
-  f.bbox = x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-}
-// Drop small islands that are not joined to the person (leftover bits of background).
-function removeSpecks(d, W, H) {
-  const N = W * H, lab = new Int32Array(N), stack = new Int32Array(N), sizes = [0];
-  let n = 0;
-  for (let p = 0; p < N; p++) {
-    if (lab[p] || d[p * 4 + 3] <= 64) continue;
-    n++; let sp = 0, cnt = 0; stack[sp++] = p; lab[p] = n;
-    while (sp) {
-      const q = stack[--sp]; cnt++;
-      const x = q % W;
-      if (x > 0 && !lab[q - 1] && d[(q - 1) * 4 + 3] > 64) { lab[q - 1] = n; stack[sp++] = q - 1; }
-      if (x < W - 1 && !lab[q + 1] && d[(q + 1) * 4 + 3] > 64) { lab[q + 1] = n; stack[sp++] = q + 1; }
-      if (q >= W && !lab[q - W] && d[(q - W) * 4 + 3] > 64) { lab[q - W] = n; stack[sp++] = q - W; }
-      if (q < N - W && !lab[q + W] && d[(q + W) * 4 + 3] > 64) { lab[q + W] = n; stack[sp++] = q + W; }
-    }
-    sizes.push(cnt);
-  }
-  if (n < 2) return;
-  const big = Math.max(...sizes.slice(1)), min = Math.max(200 * N / 1920000, big * 0.004);
-  for (let p = 0; p < N; p++) { const l = lab[p]; if (l && sizes[l] < min) d[p * 4 + 3] = 0; }
-}
-// For a clip, or photos of the same size, every frame uses the same crop, so the
-// person moves the way they did in the shots instead of being re-centred each frame.
-function computeUnion() {
-  const fr = S.frames;
-  if (fr.length < 2 || fr.some(f => f.W !== fr[0].W || f.H !== fr[0].H)) { S.union = null; return; }
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const f of fr) { const b = f.bbox; x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
-  S.union = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-}
-function recutAll() { for (const f of S.frames) computeCut(f); computeUnion(); drawEdit(); }
-let cutTimer = 0;
-function recutSoon() { clearTimeout(cutTimer); cutTimer = setTimeout(recutAll, 80); }
-
-// ---------- edit view ----------
-const ev = $('editView'), eg = ev.getContext('2d');
-let dpr = 1, hover = null;
-function sizeEdit() {
-  dpr = Math.min(2, window.devicePixelRatio || 1);
-  const r = ev.getBoundingClientRect();
-  ev.width = Math.max(1, Math.round(r.width * dpr)); ev.height = Math.max(1, Math.round(r.height * dpr));
-}
-function fitView() {
-  const f = F(); if (!f) return;
-  const s = Math.min(ev.width / f.W, ev.height / f.H) * 0.96;
-  S.view = { s, x: (ev.width - f.W * s) / 2, y: (ev.height - f.H * s) / 2 };
-}
-const liveC = { c: null };
-function drawEdit(live) {
-  const f = F();
-  if (!f || !f.cut || $('s-edit').hidden) return;
-  const v = S.view;
-  eg.setTransform(1, 0, 0, 1, 0, 0);
-  eg.clearRect(0, 0, ev.width, ev.height);
-  eg.setTransform(v.s, 0, 0, v.s, v.x, v.y);
-  eg.imageSmoothingQuality = 'high';
-  if (S.ghost) { eg.globalAlpha = 0.32; eg.drawImage(f.src, 0, 0); eg.globalAlpha = 1; }
-  if (live) {
-    if (!liveC.c || liveC.c.width !== f.W || liveC.c.height !== f.H) liveC.c = mk(f.W, f.H);
-    const g = liveC.c.getContext('2d');
-    g.globalCompositeOperation = 'copy'; g.drawImage(f.mask, 0, 0);
-    g.globalCompositeOperation = 'source-in'; g.drawImage(f.src, 0, 0);
-    g.globalCompositeOperation = 'source-over';
-    eg.drawImage(liveC.c, 0, 0);
-  } else eg.drawImage(f.cut, 0, 0);
-  eg.setTransform(1, 0, 0, 1, 0, 0);
-  if (hover) {
-    eg.beginPath(); eg.arc(hover.x, hover.y, S.brush * dpr, 0, Math.PI * 2);
-    eg.lineWidth = 2 * dpr; eg.strokeStyle = S.mode === 'restore' ? '#00c46a' : '#ff3d7f'; eg.stroke();
-  }
-}
-window.addEventListener('resize', () => { if (!$('s-edit').hidden) { sizeEdit(); fitView(); drawEdit(); } });
-$('frame').addEventListener('input', e => {
-  S.fi = +e.target.value - 1; const i = S.fi + 1, n = S.frames.length; say('frameO', () => T('frameOf', i, n));
-  S.undo = []; S.redo = []; updUndo(); drawEdit();
-});
-
-// The brush paints on the frame you're on, or on every frame when that box is ticked.
-const targets = () => (S.allFrames && S.frames.length > 1) ? S.frames : [F()];
-function copyMask(list = targets()) { return list.map(f => { const c = mk(f.W, f.H); c.getContext('2d').drawImage(f.mask, 0, 0); return { f, c }; }); }
-function putMask(snap) { for (const { f, c } of snap) { const g = f.mask.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over'; } }
-function snapshot() { S.undo.push(copyMask()); if (S.undo.length > (S.frames.length > 1 ? 5 : 10)) S.undo.shift(); S.redo = []; updUndo(); }
-function updUndo() { $('undo').disabled = !S.undo.length; $('redo').disabled = !S.redo.length; }
-function swapMask(from, to) {
-  if (!from.length) return;
-  const snap = from.pop();
-  to.push(copyMask(snap.map(x => x.f))); putMask(snap);
-  for (const { f } of snap) computeCut(f);
-  updUndo(); computeUnion(); drawEdit();
-}
-$('undo').addEventListener('click', () => swapMask(S.undo, S.redo));
-$('redo').addEventListener('click', () => swapMask(S.redo, S.undo));
-$('resetMask').addEventListener('click', () => {
-  if (!F() || !F().ai) return; snapshot();
-  putMask(targets().map(f => ({ f, c: alphaCanvas(f.ai, f.W, f.H) })));
-  for (const f of targets()) computeCut(f);
-  computeUnion(); drawEdit(); toast(T('toastReset'));
-});
-$$('#brushMode button').forEach(b => b.addEventListener('click', () => { S.mode = b.dataset.m; pressSeg('#brushMode button', b); }));
-$('ghost').addEventListener('click', () => {
-  S.ghost = !S.ghost; say('ghost', () => S.ghost ? T('hidePhoto') : T('showPhoto'));
-  $('ghost').setAttribute('aria-pressed', S.ghost); drawEdit();
-});
-$('fitView').addEventListener('click', () => { fitView(); drawEdit(); });
-function bindRange(id, fn, fmt = v => v) {
-  const el = $(id), o = $(id + 'O');
-  el.addEventListener('input', () => { const v = +el.value; if (o) o.textContent = fmt(v); fn(v); });
-}
-bindRange('brush', v => { S.brush = v; });
-bindRange('clean', v => { S.clean = v; recutSoon(); });
-bindRange('smooth', v => { S.smooth = v; recutSoon(); });
-$('specks').addEventListener('change', e => { S.specks = e.target.checked; recutSoon(); });
-$('allFrames').addEventListener('change', e => { S.allFrames = e.target.checked; S.undo = []; S.redo = []; updUndo(); });
-
-function stamp(x, y) {
-  const r = S.brush / S.view.s * dpr;
-  for (const f of targets()) {
-    const g = f.mask.getContext('2d');
-    const grd = g.createRadialGradient(x, y, r * 0.55, x, y, r);
-    grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
-    g.globalCompositeOperation = S.mode === 'restore' ? 'source-over' : 'destination-out';
-    g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    g.globalCompositeOperation = 'source-over';
-  }
-}
-function toImg(cx, cy) { const v = S.view; return { x: (cx - v.x) / v.s, y: (cy - v.y) / v.s }; }
-const ptrs = new Map();
-let stroke = null, pinch = null;
-function evPos(e) { const r = ev.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; }
-ev.addEventListener('pointerdown', e => {
-  if (!F() || !F().mask) return;
-  ev.setPointerCapture(e.pointerId);
-  ptrs.set(e.pointerId, evPos(e));
-  if (ptrs.size === 1) {
-    snapshot();
-    const p = evPos(e), q = toImg(p.x, p.y);
-    stroke = { last: q }; stamp(q.x, q.y); hover = p; drawEdit(true);
-  } else if (ptrs.size === 2) {
-    if (stroke) { const p = S.undo.pop(); if (p) putMask(p); updUndo(); stroke = null; }
-    const [a, b] = [...ptrs.values()];
-    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, v: { ...S.view } };
-    hover = null; drawEdit(true);
-  }
-});
-ev.addEventListener('pointermove', e => {
-  const p = evPos(e);
-  if (!ptrs.has(e.pointerId)) { if (e.pointerType === 'mouse' && F() && F().mask) { hover = p; drawEdit(); } return; }
-  ptrs.set(e.pointerId, p);
-  if (pinch && ptrs.size >= 2) {
-    const [a, b] = [...ptrs.values()];
-    const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-    const s = clamp(pinch.v.s * d / (pinch.d || 1), 0.1, 30);
-    const ix = (pinch.cx - pinch.v.x) / pinch.v.s, iy = (pinch.cy - pinch.v.y) / pinch.v.s;
-    S.view = { s, x: cx - ix * s, y: cy - iy * s };
-    drawEdit(true);
-  } else if (stroke) {
-    const q = toImg(p.x, p.y), l = stroke.last;
-    const step = Math.max(1, S.brush / S.view.s * dpr * 0.3), dist = Math.hypot(q.x - l.x, q.y - l.y);
-    for (let t = step; t <= dist; t += step) stamp(l.x + (q.x - l.x) * t / dist, l.y + (q.y - l.y) * t / dist);
-    if (dist >= step) stroke.last = q;
-    hover = p; drawEdit(true);
-  }
-});
-function endPtr(e) {
-  if (!ptrs.has(e.pointerId)) return;
-  ptrs.delete(e.pointerId);
-  if (ptrs.size < 2) pinch = null;
-  if (ptrs.size === 0) {
-    if (e.pointerType !== 'mouse') hover = null;
-    if (stroke) { stroke = null; for (const f of targets()) computeCut(f); computeUnion(); }
-    drawEdit();
-  }
-}
-ev.addEventListener('pointerup', endPtr);
-ev.addEventListener('pointercancel', endPtr);
-ev.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; drawEdit(); } });
-ev.addEventListener('wheel', e => {
-  e.preventDefault(); if (!F()) return;
-  const p = evPos(e), v = S.view, s = clamp(v.s * Math.exp(-e.deltaY * 0.0015), 0.1, 30);
-  const ix = (p.x - v.x) / v.s, iy = (p.y - v.y) / v.s;
-  S.view = { s, x: p.x - ix * s, y: p.y - iy * s }; drawEdit();
-}, { passive: false });
-
-// ---------- sticker render ----------
-const SZ = 512, pc = $('prev'), pg = pc.getContext('2d');
-let fontsReady = null;
-function ensureFonts() {
-  if (!fontsReady) {
-    const fams = ['Luckiest Guy', 'Bangers', 'Anton', 'Poppins', 'Baloo 2', 'Baloo Tamma 2'];
-    const loads = fams.map(f => document.fonts.load('800 48px "' + f + '"').catch(() => null));
-    loads.push(document.fonts.load('800 48px "Baloo 2"', 'धन्यवाद').catch(() => null), document.fonts.load('800 48px "Baloo Tamma 2"', 'ಧನ್ಯವಾದ').catch(() => null));
-    fontsReady = Promise.all(loads).catch(() => null);
-  }
-  return fontsReady;
-}
-// Where a frame's cut-out lands on the 512 canvas. A clip shares one crop; photos fit one by one.
-function personRect(f) {
-  const b = S.union || f.bbox, pad = 10 + S.outline, avail = SZ - 2 * pad;
-  const s = Math.min(avail / b.w, avail / b.h) * S.person.scale;
-  const w = b.w * s, h = b.h * s;
-  return { b, x: (SZ - w) / 2 + S.person.dx, y: (SZ - h) / 2 + S.person.dy, w, h };
-}
-// Emoji are drawn with the phone's own colour emoji font; letters use the chosen font with
-// Baloo 2 behind it, so Hindi and Kannada still draw in any font.
-const EMOJI_FONT = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif';
-const emojiRe = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u;
-const graphSeg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
-// Whole characters as people see them, so skin tones, flags and families never split.
-function graphemes(str) { return graphSeg ? Array.from(graphSeg.segment(str), x => x.segment) : Array.from(str); }
-function fontStr(t) { return '800 ' + t.size + 'px "' + t.font + '", "Baloo 2", "Baloo Tamma 2", Impact, ' + EMOJI_FONT; }
-function emojiFont(t) { return t.size + 'px ' + EMOJI_FONT; }
-function splitRuns(line) {
-  const out = [];
-  for (const ch of graphemes(line)) {
-    const e = emojiRe.test(ch), last = out[out.length - 1];
-    if (last && last.e === e) last.s += ch; else out.push({ s: ch, e });
-  }
-  return out;
-}
-function textBox(g, t) {
-  const tf = fontStr(t), ef = emojiFont(t), emo = t.kind === 'emoji';
-  const lines = t.text.split('\n').map(l => {
-    const runs = splitRuns(l);
-    let w = 0;
-    for (const r of runs) { g.font = r.e ? ef : tf; r.w = g.measureText(r.s).width; w += r.w; }
-    return { runs, w };
-  });
-  const lh = t.size * (emo ? 1.2 : 1.05);
-  return { lines, lh, w: Math.max(10, ...lines.map(l => l.w)), h: lh * lines.length };
-}
-function drawItem(g, t) {
-  const bx = textBox(g, t), tf = fontStr(t), ef = emojiFont(t);
-  g.save(); g.translate(t.x, t.y); g.rotate(t.rot * Math.PI / 180);
-  g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
-  bx.lines.forEach((ln, i) => {
-    const y = (i - (bx.lines.length - 1) / 2) * bx.lh, x0 = -ln.w / 2;
-    // The edge goes round letters only; an edge drawn round an emoji turns it into a blob.
-    if (t.stroke > 0 && t.kind !== 'emoji') {
-      let x = x0; g.font = tf; g.lineWidth = t.stroke * 2; g.strokeStyle = t.edge;
-      for (const r of ln.runs) { if (!r.e) g.strokeText(r.s, x, y); x += r.w; }
-    }
-    let x = x0; g.fillStyle = t.fill;
-    for (const r of ln.runs) { g.font = r.e ? ef : tf; g.fillText(r.s, x, y); x += r.w; }
-  });
-  g.restore();
-}
-function drawSticker(g, f) {
-  g.clearRect(0, 0, SZ, SZ);
-  if (!f || !f.cut) return;
-  const r = personRect(f), b = r.b;
-  const A = mk(SZ, SZ), ag = A.getContext('2d');
-  ag.imageSmoothingQuality = 'high';
-  ag.drawImage(f.cut, b.x, b.y, b.w, b.h, r.x, r.y, r.w, r.h);
-  if (S.outline > 0) {
-    const Sil = mk(SZ, SZ), sg = Sil.getContext('2d');
-    sg.drawImage(A, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = S.olColor; sg.fillRect(0, 0, SZ, SZ);
-    const O = mk(SZ, SZ), og = O.getContext('2d', { willReadFrequently: true });
-    const rings = Math.max(1, Math.ceil(S.outline / 3));
-    for (let k = 1; k <= rings; k++) {
-      const rad = S.outline * k / rings, n = Math.max(12, Math.ceil(2 * Math.PI * rad / 2));
-      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; og.drawImage(Sil, Math.cos(a) * rad, Math.sin(a) * rad); }
-    }
-    og.drawImage(Sil, 0, 0);
-    const od = og.getImageData(0, 0, SZ, SZ), dd = od.data;
-    for (let i = 3; i < dd.length; i += 4) { const v = dd[i]; dd[i] = v < 40 ? 0 : v > 150 ? 255 : Math.round((v - 40) / 110 * 255); }
-    og.putImageData(od, 0, 0);
-    if (S.shadow) { g.save(); g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.drawImage(O, 0, 0); g.restore(); }
-    else g.drawImage(O, 0, 0);
-  }
-  g.drawImage(A, 0, 0);
-  for (const t of S.texts) { if (t.text.trim()) drawItem(g, t); }
-}
-// The order frames play in: a clip runs forward; photos can go back and forth.
-function order() {
-  const n = S.frames.length, o = [...Array(n).keys()];
-  if (S.source === 'photos' && S.bounce && n > 2) for (let i = n - 2; i > 0; i--) o.push(i);
-  return o;
-}
-let rq = 0;
-function renderSticker() { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => {
-  const o = order(), f = S.frames[o[S.pi % o.length]] || F();
-  drawSticker(pg, f);
-  const t = S.texts.find(x => x.id === S.sel);
-  if (t && t.text.trim()) {
-    const bx = textBox(pg, t);
-    pg.save(); pg.translate(t.x, t.y); pg.rotate(t.rot * Math.PI / 180);
-    pg.setLineDash([8, 6]); pg.lineWidth = 2; pg.strokeStyle = '#ff3d7f';
-    pg.strokeRect(-bx.w / 2 - 10, -bx.h / 2 - 8, bx.w + 20, bx.h + 16); pg.restore();
-  }
-}); }
-let animT = 0;
-function stopAnim() { clearTimeout(animT); animT = 0; }
-function startAnim() {
-  stopAnim();
-  if (!isGif() || !S.playing || $('s-style').hidden) return;
-  const tick = () => { S.pi = (S.pi + 1) % order().length; renderSticker(); animT = setTimeout(tick, S.speed); };
-  animT = setTimeout(tick, S.speed);
-}
-$('play').addEventListener('click', () => { S.playing = !S.playing; say('play', () => S.playing ? T('pause') : T('play')); S.playing ? startAnim() : stopAnim(); });
-bindRange('speed', v => { S.speed = v; }, v => v + ' ' + T('ms'));
-$('bounce').addEventListener('change', e => { S.bounce = e.target.checked; S.pi = 0; });
-
-// style controls
-bindRange('size', v => { S.person.scale = v / 100; renderSticker(); }, v => v + '%');
-bindRange('outline', v => { S.outline = v; renderSticker(); });
-$$('#olColors .sw').forEach(b => b.addEventListener('click', () => { S.olColor = b.dataset.c; pressSeg('#olColors .sw', b); renderSticker(); }));
-$('olCustom').addEventListener('input', e => { S.olColor = e.target.value; $$('#olColors .sw').forEach(x => x.setAttribute('aria-pressed', false)); renderSticker(); });
-$('shadow').addEventListener('change', e => { S.shadow = e.target.checked; renderSticker(); });
-
-// texts
-function addText(str, quiet) {
-  const first = !S.texts.some(t => t.kind !== 'emoji');
-  const t = { id: S.nextId++, kind: 'text', text: str, font: T('textFont'), size: 56, stroke: 7, rot: -4, fill: '#ffffff', edge: '#111111', x: SZ / 2, y: first ? SZ - 64 : SZ / 2 };
-  S.texts.push(t); S.sel = t.id; syncTextUI();
-  if (!quiet) { renderSticker(); $('tText').focus(); $('tText').select(); }
-}
-// An emoji is its own item: drag it, pinch or slide to resize, tilt it, delete it.
-function addEmoji(e) {
-  const k = S.texts.filter(t => t.kind === 'emoji').length % 5;
-  const t = { id: S.nextId++, kind: 'emoji', text: e, font: 'Luckiest Guy', size: 96, stroke: 0, rot: 0, fill: '#ffffff', edge: '#111111', x: SZ * 0.8 - k * 70, y: SZ * 0.2 + (k % 2) * 40 };
-  S.texts.push(t); S.sel = t.id; syncTextUI(); renderSticker();
-}
-const EMOJIS = ['😂', '🤣', '😍', '🥰', '😘', '😎', '🤩', '🤔', '😮', '🙄', '😅', '😢', '😭', '😡', '🙈', '🙏', '👍', '👌', '✌️', '👏', '💪', '🔥', '❤️', '💯', '🎉', '✨'];
-function buildEmojiRow() {
-  const row = $('emojiRow'); row.textContent = '';
-  for (const e of EMOJIS) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.setAttribute('aria-label', T('emojiAddOne', e));
-    b.addEventListener('click', () => addEmoji(e));
-    row.appendChild(b);
-  }
-}
-function addTypedEmoji() {
-  const v = $('emojiIn').value, picks = graphemes(v).filter(ch => emojiRe.test(ch)).slice(0, 4);
-  if (!picks.length) { toast(T('emojiNone')); return; }
-  addEmoji(picks.join('')); $('emojiIn').value = '';
-}
-$('emojiAdd').addEventListener('click', addTypedEmoji);
-$('emojiIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTypedEmoji(); } });
-function syncTextUI() {
-  const list = $('textList'); list.textContent = '';
-  for (const t of S.texts) {
-    const b = document.createElement('button');
-    b.textContent = t.text.trim() || T('empty'); b.setAttribute('aria-pressed', t.id === S.sel);
-    b.addEventListener('click', () => { S.sel = t.id; syncTextUI(); renderSticker(); });
-    list.appendChild(b);
-  }
-  const t = S.texts.find(x => x.id === S.sel);
-  $('textEd').hidden = !t;
-  if (!t) return;
-  const emo = t.kind === 'emoji';
-  $('tFontRow').hidden = $('tStrokeRow').hidden = $('tColorRow').hidden = emo;
-  $('tText').value = t.text; $('tFont').value = t.font;
-  $('tSize').value = t.size; $('tSizeO').textContent = t.size;
-  $('tStroke').value = t.stroke; $('tStrokeO').textContent = t.stroke;
-  $('tRot').value = t.rot; $('tRotO').textContent = t.rot + '°';
-  $('tFill').value = t.fill; $('tEdge').value = t.edge;
-}
-const cur = () => S.texts.find(x => x.id === S.sel);
-$('addText').addEventListener('click', () => addText(T('yourText')));
-$('tText').addEventListener('input', e => { const t = cur(); if (!t) return; t.text = e.target.value; t.auto = false; const b = $('textList').querySelector('[aria-pressed=true]'); if (b) b.textContent = t.text.trim() || T('empty'); renderSticker(); });
-$('tFont').addEventListener('change', e => { const t = cur(); if (!t) return; t.font = e.target.value; document.fonts.load('800 48px "' + t.font + '"').then(renderSticker, renderSticker); });
-bindRange('tSize', v => { const t = cur(); if (t) { t.size = v; renderSticker(); } });
-bindRange('tStroke', v => { const t = cur(); if (t) { t.stroke = v; renderSticker(); } });
-bindRange('tRot', v => { const t = cur(); if (t) { t.rot = v; renderSticker(); } }, v => v + '°');
-$('tFill').addEventListener('input', e => { const t = cur(); if (t) { t.fill = e.target.value; renderSticker(); } });
-$('tEdge').addEventListener('input', e => { const t = cur(); if (t) { t.edge = e.target.value; renderSticker(); } });
-$('tDel').addEventListener('click', () => { S.texts = S.texts.filter(x => x.id !== S.sel); S.sel = S.texts.length ? S.texts[S.texts.length - 1].id : null; syncTextUI(); renderSticker(); });
-
-// drag / pinch on preview
-const pp = new Map(); let drag = null, ppinch = null;
-function prevPos(e) { const r = pc.getBoundingClientRect(); return { x: (e.clientX - r.left) * SZ / r.width, y: (e.clientY - r.top) * SZ / r.height }; }
-function hitText(p) {
-  for (let i = S.texts.length - 1; i >= 0; i--) {
-    const t = S.texts[i]; if (!t.text.trim()) continue;
-    const bx = textBox(pg, t), a = -t.rot * Math.PI / 180, dx = p.x - t.x, dy = p.y - t.y;
-    const lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a);
-    if (Math.abs(lx) <= bx.w / 2 + 14 && Math.abs(ly) <= bx.h / 2 + 12) return t;
-  }
-  return null;
-}
-pc.addEventListener('pointerdown', e => {
-  if (!F() || !F().cut) return;
-  pc.setPointerCapture(e.pointerId);
-  const p = prevPos(e); pp.set(e.pointerId, p);
-  if (pp.size === 1) {
-    const t = hitText(p);
-    if (t) { S.sel = t.id; syncTextUI(); drag = { t, ox: t.x - p.x, oy: t.y - p.y }; }
-    else drag = { person: true, ox: S.person.dx - p.x, oy: S.person.dy - p.y };
-    renderSticker();
-  } else if (pp.size === 2) {
-    const [a, b] = [...pp.values()];
-    const target = drag && drag.t ? drag.t : null;
-    ppinch = { d: Math.hypot(a.x - b.x, a.y - b.y), target, start: target ? target.size : S.person.scale };
-    drag = null;
-  }
-});
-pc.addEventListener('pointermove', e => {
-  if (!pp.has(e.pointerId)) return;
-  const p = prevPos(e); pp.set(e.pointerId, p);
-  if (ppinch && pp.size >= 2) {
-    const [a, b] = [...pp.values()], k = Math.hypot(a.x - b.x, a.y - b.y) / (ppinch.d || 1);
-    if (ppinch.target) { ppinch.target.size = Math.round(clamp(ppinch.start * k, 16, 220)); syncTextUI(); }
-    else { S.person.scale = clamp(ppinch.start * k, 0.4, 1.7); $('size').value = Math.round(S.person.scale * 100); $('sizeO').textContent = $('size').value + '%'; }
-    renderSticker();
-  } else if (drag) {
-    if (drag.t) { drag.t.x = clamp(p.x + drag.ox, 0, SZ); drag.t.y = clamp(p.y + drag.oy, 0, SZ); }
-    else { S.person.dx = clamp(p.x + drag.ox, -SZ / 2, SZ / 2); S.person.dy = clamp(p.y + drag.oy, -SZ / 2, SZ / 2); }
-    renderSticker();
-  }
-});
-function endPrev(e) { pp.delete(e.pointerId); if (pp.size < 2) ppinch = null; if (!pp.size) drag = null; }
-pc.addEventListener('pointerup', endPrev); pc.addEventListener('pointercancel', endPrev);
-
-// ---------- export: still sticker ----------
-function toBlob(c, type, q) { return new Promise(r => c.toBlob(r, type, q)); }
-function showSave(gif) {
-  $('stickerSave').hidden = gif; $('gifSave').hidden = !gif;
-  say('saveTitle', () => gif ? T('saveTitleGif') : T('saveTitleSticker'));
-  say('final', () => gif ? T('altGif') : T('altSticker'), 'alt');
-}
-async function exportSticker() {
-  showSave(false);
-  if (!F() || !F().cut) return;
-  await ensureFonts();
-  const c = mk(SZ, SZ), g = c.getContext('2d'); drawSticker(g, F());
-  let blob = null;
-  for (const q of [0.92, 0.85, 0.75, 0.65, 0.55, 0.45]) {
-    blob = await toBlob(c, 'image/webp', q);
-    if (!blob || blob.type !== 'image/webp' || blob.size <= 100 * 1024) break;
-  }
-  S.lastPng = await toBlob(c, 'image/png');
-  const isWebp = blob && blob.type === 'image/webp';
-  S.lastBlob = isWebp ? blob : null;
-  $('saveWebp').disabled = !isWebp;
-  const url = c.toDataURL(isWebp ? 'image/webp' : 'image/png', 0.9);
-  $('final').src = url; S.lastUrl = isWebp ? await blobUrl(blob) : url;
-  const kb = isWebp ? Math.round(blob.size / 1024) : 0, ok = isWebp && blob.size <= 100 * 1024;
-  say('finalInfo', () => isWebp ? T('infoWebp', kb, ok) : T('infoNoWebp'));
-}
-function blobUrl(b) { return new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
-
-// ---------- export: GIF and animated sticker ----------
-let gifLib = null;
-function loadGifLib() {
-  if (window.gifenc) return Promise.resolve(window.gifenc);
-  if (!gifLib) gifLib = new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = BASE + 'lib/gifenc.js';
-    s.onload = () => window.gifenc ? res(window.gifenc) : rej(new Error('GIF encoder missing'));
-    s.onerror = () => { gifLib = null; rej(new Error('could not load the GIF encoder')); };
-    document.head.appendChild(s);
-  });
-  return gifLib;
-}
-function renderFrames() {
-  const o = order(), out = [];
-  for (const i of o) { const c = mk(SZ, SZ); drawSticker(c.getContext('2d'), S.frames[i]); out.push(c); }
-  return out;
-}
-let finalUrl = null;
-async function exportGif() {
-  showSave(true);
-  if (!S.frames.length || !F().cut) return;
-  say('finalInfo', () => T('gifMaking'));
-  $('saveGif').disabled = $('saveAnim').disabled = true;
-  try {
-    await ensureFonts();
-    const { GIFEncoder, quantize, applyPalette } = await loadGifLib();
-    const frames = renderFrames(), see = S.gifBg === 'none';
-    const rgba = frames.map(c => {
-      const g = c.getContext('2d', { willReadFrequently: true });
-      if (!see) { const t = mk(SZ, SZ), tg = t.getContext('2d'); tg.fillStyle = S.gifBg === 'black' ? '#000' : '#fff'; tg.fillRect(0, 0, SZ, SZ); tg.drawImage(c, 0, 0); return tg.getImageData(0, 0, SZ, SZ).data; }
-      const d = g.getImageData(0, 0, SZ, SZ).data;
-      // GIF pixels are fully see-through or fully solid.
-      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; } else d[i + 3] = 255; }
-      return d;
-    });
-    // One shared palette for all frames, so colours don't shimmer.
-    const step = Math.max(1, Math.round(rgba.length / 6)), parts = [];
-    for (let i = 0; i < rgba.length; i += step) parts.push(rgba[i]);
-    const sample = new Uint8ClampedArray(parts.length * SZ * SZ * 4);
-    parts.forEach((p, i) => sample.set(p, i * SZ * SZ * 4));
-    const fmt = see ? 'rgba4444' : 'rgb565';
-    const palette = see ? quantize(sample, 256, { format: fmt, oneBitAlpha: true, clearAlpha: true, clearAlphaColor: 0 }) : quantize(sample, 256, { format: fmt });
-    let tIndex = see ? palette.findIndex(c => c[3] === 0) : -1;
-    if (see && tIndex < 0) { palette[palette.length - 1] = [0, 0, 0, 0]; tIndex = palette.length - 1; }
-    const gif = GIFEncoder();
-    rgba.forEach((d, i) => {
-      const idx = applyPalette(d, palette, fmt);
-      if (see) for (let p = 0; p < idx.length; p++) if (d[p * 4 + 3] === 0) idx[p] = tIndex;
-      const opts = { delay: S.speed, repeat: 0 };
-      if (i === 0) opts.palette = palette;
-      if (see) { opts.transparent = true; opts.transparentIndex = tIndex; opts.dispose = 2; }
-      gif.writeFrame(idx, SZ, SZ, opts);
-    });
-    gif.finish();
-    S.gifBlob = new Blob([gif.bytes()], { type: 'image/gif' });
-    if (finalUrl) URL.revokeObjectURL(finalUrl);
-    finalUrl = URL.createObjectURL(S.gifBlob);
-    $('final').src = finalUrl;
-    S.animBlob = await animatedWebp(frames, S.speed);
-    const gk = Math.round(S.gifBlob.size / 1024);
-    const nf = frames.length, secs = (nf * S.speed / 1000).toFixed(1), anim = S.animBlob;
-    const ak = anim ? Math.round(anim.size / 1024) : 0, aok = anim && anim.size <= 500 * 1024;
-    say('finalInfo', () => T('gifInfo', nf, secs, gk) + (anim ? T('animInfo', ak, aok) : T('animNone')));
-    $('saveGif').disabled = false; $('saveAnim').disabled = !S.animBlob;
-  } catch (e) {
-    const m = e.message || e; say('finalInfo', () => T('gifErr', m));
-  }
-}
-$$('#gifBg button').forEach(b => b.addEventListener('click', () => { S.gifBg = b.dataset.bg; pressSeg('#gifBg button', b); exportGif(); }));
-// Animated WebP: encode each frame as a still WebP, then wrap them in one animated file.
-async function webpChunks(c, q) {
-  const blob = await toBlob(c, 'image/webp', q);
-  if (!blob || blob.type !== 'image/webp') return null;
-  const b = new Uint8Array(await blob.arrayBuffer()), out = [];
-  for (let p = 12; p + 8 <= b.length;) {
-    const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]);
-    const sz = (b[p + 4] | b[p + 5] << 8 | b[p + 6] << 16 | b[p + 7] << 24) >>> 0, end = p + 8 + sz + (sz & 1);
-    if (id === 'ALPH' || id === 'VP8 ' || id === 'VP8L') out.push(b.subarray(p, end));
-    p = end;
-  }
-  return out;
-}
-function u24(v) { return [v & 255, v >> 8 & 255, v >> 16 & 255]; }
-function u32(v) { return [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255]; }
-function chunk(id, data) {
-  const pad = data.length & 1, out = new Uint8Array(8 + data.length + pad);
-  for (let i = 0; i < 4; i++) out[i] = id.charCodeAt(i);
-  out.set(u32(data.length), 4); out.set(data, 8); return out;
-}
-function concat(parts) { let n = 0; for (const p of parts) n += p.length; const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o; }
-async function animatedWebp(frames, ms) {
-  const dur = Math.max(8, Math.round(ms));
-  let best = null;
-  for (const q of [0.8, 0.7, 0.6, 0.5, 0.4, 0.3]) {
-    const anmf = [];
-    for (const c of frames) {
-      const ch = await webpChunks(c, q);
-      if (!ch || !ch.length) return null;
-      const head = new Uint8Array([...u24(0), ...u24(0), ...u24(SZ - 1), ...u24(SZ - 1), ...u24(dur), 0x03]);
-      anmf.push(chunk('ANMF', concat([head, ...ch])));
-    }
-    const vp8x = chunk('VP8X', new Uint8Array([0x12, 0, 0, 0, ...u24(SZ - 1), ...u24(SZ - 1)]));
-    const anim = chunk('ANIM', new Uint8Array([0, 0, 0, 0, 0, 0]));
-    const body = concat([new Uint8Array([87, 69, 66, 80]), vp8x, anim, ...anmf]);
-    const file = concat([new Uint8Array([82, 73, 70, 70, ...u32(body.length)]), body]);
-    best = new Blob([file], { type: 'image/webp' });
-    if (file.length <= 500 * 1024) break;
-  }
-  return best;
-}
-
-// ---------- saving ----------
-let dlApi = null, dlTried = false;
-async function getDl() {
-  if (dlTried) return dlApi;
-  dlTried = true;
-  try { dlApi = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dlApi = null; }
-  return dlApi;
-}
-getDl();
-function stamp8() { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
-async function saveFile(blob, name) {
-  if (!blob) return;
-  const api = await getDl();
-  if (api) {
-    try { await api.save({ filename: name, data: blob }); toast(T('saved', name)); }
-    catch (e) {
-      const code = e && e.code;
-      if (code === 'declined') toast(T('notSaved'));
-      else if (code === 'host_unavailable') toast(T('hostUnavailable'), 5000);
-      else if (code === 'rate_limited') toast(T('rateLimited'));
-      else toast(T('saveUnavailable'), 5000);
-    }
-    return;
-  }
-  try {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast(T('saving', name));
-  } catch (e) { toast(T('saveUnavailable'), 5000); }
-}
-$('saveWebp').addEventListener('click', () => saveFile(S.lastBlob, 'sticker-' + stamp8() + '.webp'));
-$('savePng').addEventListener('click', () => saveFile(S.lastPng, 'sticker-' + stamp8() + '.png'));
-$('saveGif').addEventListener('click', () => saveFile(S.gifBlob, 'sticker-' + stamp8() + '.gif'));
-$('saveAnim').addEventListener('click', () => saveFile(S.animBlob, 'animated-sticker-' + stamp8() + '.webp'));
-$('copyImg').addEventListener('click', async () => {
-  try {
-    if (!S.lastPng || !window.ClipboardItem) throw 0;
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': S.lastPng })]);
-    toast(T('copied'));
-  } catch (e) { toast(T('copyBlocked')); }
-});
-
-// ---------- my stickers (this browser only) ----------
-const KEY = 'stickersmash.v1';
-// Only accept what this page itself saves: small base64 WebP or PNG data URLs.
-const okUrl = u => typeof u === 'string' && u.length < 400000 && /^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(u);
-function loadTray() {
-  try {
-    const a = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(a) ? a.filter(s => s && okUrl(s.url)).slice(0, 24) : [];
-  } catch (e) { return []; }
-}
-function saveTray(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
-function dataUrlToBlob(u) {
-  const [h, b64] = u.split(','), mime = (h.match(/data:([^;]+)/) || [])[1] || 'image/png';
-  const bin = atob(b64), arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: mime });
-}
-function drawTray() {
-  const a = loadTray(), el = $('tray'); el.textContent = '';
-  $('clearTray').hidden = !a.length;
-  $('trayCount').textContent = a.length ? T('trayCount', a.length) : '';
-  a.forEach((s, i) => {
-    const f = document.createElement('figure');
-    const img = document.createElement('img'); img.src = s.url; img.alt = T('traySaved', i + 1); img.className = 'checker';
-    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', T('trayRemove', i + 1));
-    x.addEventListener('click', () => { const b = loadTray(); b.splice(i, 1); saveTray(b); drawTray(); });
-    const sv = document.createElement('button'); sv.className = 's'; sv.textContent = T('traySave');
-    sv.addEventListener('click', () => saveFile(dataUrlToBlob(s.url), 'sticker-' + (i + 1) + (s.url.startsWith('data:image/webp') ? '.webp' : '.png')));
-    f.append(img, x, sv); el.appendChild(f);
-  });
-}
-$('clearTray').addEventListener('click', () => {
-  if ($('clearTray').dataset.sure !== '1') { $('clearTray').dataset.sure = '1'; say('clearTray', () => T('tapAgain')); setTimeout(() => { $('clearTray').dataset.sure = ''; say('clearTray', () => T('clearTray')); }, 4000); return; }
-  try { localStorage.removeItem(KEY); } catch (e) {}
-  $('clearTray').dataset.sure = ''; say('clearTray', () => T('clearTray'));
-  drawTray(); toast(T('removedAll'));
-});
-$('keep').addEventListener('click', () => {
-  if (!S.lastUrl || !okUrl(S.lastUrl)) { toast(T('tooLargeKeep')); return; }
-  const a = loadTray(); a.unshift({ url: S.lastUrl, at: Date.now() });
-  if (a.length > 24) a.length = 24;
-  if (saveTray(a)) { drawTray(); toast(T('kept', a.length)); }
-  else toast(T('noRoom'));
-});
-drawTray();
-
-// ---------- words on the page ----------
-function applyWords() {
-  document.title = T('title');
-  $$('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
-  $$('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', T(el.dataset.i18nAria)));
-  $$('[data-i18n-ph]').forEach(el => el.setAttribute('placeholder', T(el.dataset.i18nPh)));
-  buildEmojiRow();
-}
-// An earlier version could save a language choice here; English is the only one now.
-try { localStorage.removeItem('stickersmash.lang'); } catch (e) {}
-say('ghost', () => S.ghost ? T('hidePhoto') : T('showPhoto'));
-say('play', () => S.playing ? T('pause') : T('play'));
-say('toSave', () => T('toSaveSticker'));
-say('saveTitle', () => T('saveTitleSticker'));
-say('final', () => T('altSticker'), 'alt');
-say('status', () => T('ready'));
-setKind(S.kind);
-applyWords();
-}
-</script>
+<script src="lang.js?v=peel1"></script>
+<script src="home.js?v=peel1"></script>
+<script src="app.js?v=peel1"></script>
 </body>
 </html>

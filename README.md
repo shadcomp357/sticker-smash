@@ -12,12 +12,14 @@ It is built to fix the common problems with automatic sticker makers, such as ra
 
 ## Features
 
+The front page plays a short looping cartoon that shows the whole thing: pick a photo, cut, peel, add words, make it move, send. Under it is a sheet of cartoon stickers to drag around, with a switch between stickers and GIFs. The drawings are original and made in code. With "reduce motion" on, the cartoon waits until someone presses play.
+
 | Step | What you can do |
 | --- | --- |
-| **1. Photo** | Choose **Sticker** (one photo) or **GIF** (2 to 6 photos of the same pose, or a video clip). For a clip, pick where to start, how long (1 to 3 seconds) and how smooth (4 to 10 frames a second). Two models run on the phone: a person model that keeps the whole body, clothes included, and an edge model for fingers and hair (**Best** 88 MB or **Fast** 44 MB). They download once and are then remembered. |
+| **1. Photo** | Press **Pick a photo** (one photo, for a sticker) or **Make a GIF** (2 to 6 photos of the same pose, or a video clip). For a clip, pick where to start, how long (1 to 3 seconds) and how smooth (4 to 10 frames a second). Two models run on the phone: a person model that keeps the whole body, clothes included, and an edge model for fingers and hair (**Best** 88 MB or **Fast** 44 MB). They download once and are then remembered. |
 | **2. Edges** | **Restore** brush paints back anything the AI missed, like fingers or hair. **Erase** brush removes leftovers, like a chair. Pinch to zoom, undo and redo. Sliders to clean and smooth edges, and an automatic clean-up of leftover background bits. For a GIF, step through the frames, and tick **Paint on every frame at once** to erase a background bit from the whole clip in one stroke. |
 | **3. Style** | Outline width and colour (white, black, yellow or any colour), optional soft shadow. Drag and pinch to move and resize yourself. Add several text lines with a choice of fonts (including Hindi and Kannada), size, edge colour and tilt. Add emojis from a quick row of expressions or type any emoji from the phone keyboard; each emoji moves, resizes, tilts and deletes on its own, and emojis typed inside a text line draw in colour too. A GIF plays live here, with frame time and back-and-forth controls. |
-| **4. Save** | Sticker: save a **WebP** (512×512, kept under WhatsApp's 100 KB limit) or a **PNG**, and keep stickers in a "My stickers" tray to build a pack. GIF: save a looping **GIF** (white, black or see-through background) and an **animated WebP sticker** (512×512, kept under WhatsApp's 500 KB limit). |
+| **4. Save** | Where the browser allows it, **Share** opens the phone's own share sheet. Sticker: save a **WebP** (512×512, kept under WhatsApp's 100 KB limit) or a **PNG**, and keep stickers in a "My stickers" tray to build a pack. GIF: save a looping **GIF** (white, black or see-through background) and an **animated WebP sticker** (512×512, kept under WhatsApp's 500 KB limit). |
 
 ## Open it
 
@@ -98,7 +100,7 @@ Things to know on iPhone:
 - **Emojis** use the phone's own emoji font, so nothing is downloaded for them.
 - **Fonts are self-hosted** in `fonts/`, so opening the page sends no requests to Google or any other third party.
 - **Model integrity:** after download, and each time it loads from the cache, the model is checked against a known SHA-256 before it runs. The check needs Web Crypto, which browsers only offer on https or localhost.
-- **Content Security Policy:** `index.html` carries a strict CSP. The page can only load its own files, its one inline script is pinned by hash, and it can only start workers from its own files or Blob URLs.
+- **Content Security Policy:** `index.html` carries a strict CSP. The page can only load its own files, it has no inline scripts, and it can only start workers from its own files or Blob URLs.
 - **Stored data is validated:** the sticker tray only shows base64 WebP or PNG data images, so tampered storage can't load outside URLs.
 - **Not covered:** GitHub Pages can't send security headers such as `frame-ancestors`, so another site could embed the page in a frame. GitHub itself keeps standard server logs for Pages visits.
 
@@ -117,7 +119,9 @@ For free, cookie-free counts, use a privacy-friendly service such as GoatCounter
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole UI and canvas work: brushes, edge clean-up, outline, text, emoji, export |
+| `index.html`, `style.css` | The page and its look, for phones, tablets and laptops |
+| `home.js` | The front page's cartoon and sticker sheet |
+| `app.js` | The sticker tool and canvas work: brushes, edge clean-up, outline, text, emoji, export |
 | `lang.js` | All the words shown on the page, kept in one place |
 | `worker.js` | The cut-out engine. Runs as a Web Worker started from a Blob URL, or on the page itself as a fallback |
 | `ort/` | onnxruntime-web 1.17.3 (WASM, single thread) |
@@ -138,10 +142,12 @@ For free, cookie-free counts, use a privacy-friendly service such as GoatCounter
 
 Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off, and on a selfie with a dark shirt in front of a dark chair, where the shirt is now kept. GIFs were tested from 3 photos and from short clips, frame by frame, and the animated WebP was checked to decode with 512×512 frames and the right timing. A real phone opened the page and finished a cut-out on Dec 27, 2026. Not yet tested on a real Android phone or iPhone. The page was checked at phone width (360 px) for wrapping and cut-off words, and emojis were checked on a sticker and on a GIF. The privacy fixes (self-hosted fonts, CSP, model hash check, storage validation) were tested in headless Chromium, including inside a sandboxed frame.
 
+The Peel look (Dec 30, 2026) was tested in a simulated page with the real cut-out models: photo to saved sticker, clip to saved GIF, 3 photos to GIF, Back, cancel and error messages, at phone, tablet and laptop sizes. It has not been tested on a real phone yet.
+
 ## Licences
 
 - `models/best-*` and `models/fast-*` come from `@imgly/background-removal-data` 1.4.5, licensed under the GNU AGPL v3 (`licenses/imgly-background-removal-data-AGPL-3.0.md`). If you host this publicly, keep this source available.
 - `models/person-*` is MODNet, Apache 2.0 (`licenses/modnet-Apache-2.0.txt`).
 - `ort/` is onnxruntime-web, MIT licensed (`licenses/onnxruntime-web-MIT.txt`).
 - `lib/gifenc.js` is gifenc by Matt DesLauriers, MIT licensed (`licenses/gifenc-MIT.md`).
-- `fonts/` are from Fontsource: Inter, Poppins, Anton, Bangers, Baloo 2 and Baloo Tamma 2 under the SIL Open Font License 1.1, and Luckiest Guy under Apache 2.0.
+- `fonts/` are from Fontsource: Bagel Fat One, Outfit, Inter, Poppins, Anton, Bangers, Baloo 2 and Baloo Tamma 2 under the SIL Open Font License 1.1, and Luckiest Guy under Apache 2.0.
