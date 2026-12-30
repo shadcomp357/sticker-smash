@@ -142,7 +142,7 @@ For free, cookie-free counts, use a privacy-friendly service such as GoatCounter
 
 Tested in desktop Chromium on a sample selfie, where it kept raised fingers that WhatsApp's own sticker maker cut off, and on a selfie with a dark shirt in front of a dark chair, where the shirt is now kept. GIFs were tested from 3 photos and from short clips, frame by frame, and the animated WebP was checked to decode with 512×512 frames and the right timing. A real phone opened the page and finished a cut-out on Dec 27, 2026. Not yet tested on a real Android phone or iPhone. The page was checked at phone width (360 px) for wrapping and cut-off words, and emojis were checked on a sticker and on a GIF. The privacy fixes (self-hosted fonts, CSP, model hash check, storage validation) were tested in headless Chromium, including inside a sandboxed frame.
 
-The Peel look (Dec 30, 2026) was tested in a simulated page with the real cut-out models: photo to saved sticker, clip to saved GIF, 3 photos to GIF, Back, cancel and error messages, at phone, tablet and laptop sizes. It has not been tested on a real phone yet.
+The Peel look (Dec 30, 2026) was tested in a simulated page with the real cut-out models: photo to saved sticker, clip to saved GIF, 3 photos to GIF, Back, cancel and error messages, at phone, tablet and laptop sizes. On the live site it was also run in desktop Chromium at phone, tablet and laptop widths, with a cartoon photo and a cartoon clip. It has not been tested on a real phone yet.
 
 ## Licences
 
